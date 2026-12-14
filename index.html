@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#100b12">
-<title>晦界：夜守｜單人測試版 1.5</title>
+<title>晦界：夜守｜自由移動生存塔防 V2.0</title>
 <style>
 :root{--bg:#100b12;--panel:#211720;--line:#62414a;--gold:#f4c66e;--red:#b8434d;--muted:#bba9a5}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:#f6e9dd;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -15,8 +15,13 @@ header{padding:calc(env(safe-area-inset-top) + 7px) 12px 8px;background:#1b111a;
 .headrow{display:flex;align-items:center;justify-content:space-between;gap:8px}.brand{font-family:serif;font-weight:900;font-size:20px;letter-spacing:3px;color:#f6d5b7;text-shadow:2px 2px #762c39}
 .stats{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.stat{background:#2c2029;border:1px solid #67434c;border-radius:8px;padding:5px 7px;font-size:12px;white-space:nowrap}
 #sub{font-size:11px;color:#d0aaa1;margin-top:5px}
-main{position:relative;flex:1;min-height:0;padding:7px;display:flex;align-items:center;justify-content:center}
+main{position:relative;flex:1;min-height:0;padding:4px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 canvas{display:block;width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:4 / 5;object-fit:contain;flex:0 1 auto;border:1px solid #69434b;border-radius:9px;background:#1a1820;image-rendering:pixelated;touch-action:none}
+#controls{position:absolute;inset:0;pointer-events:none;z-index:2}
+#stickBase{position:absolute;left:18px;bottom:18px;width:116px;height:116px;border:2px solid #d9b87999;border-radius:50%;background:#1a101a99;pointer-events:auto;touch-action:none;display:none}
+#stickKnob{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:#e7c68b;border:2px solid #fff0c9;box-shadow:0 2px 12px #0009}
+#actBtn{position:absolute;right:20px;bottom:28px;width:76px;height:76px;border-radius:50%;background:#733b49dd;border:2px solid #e0a477;color:#fff0df;pointer-events:auto;touch-action:none;display:none;font-size:13px}
+#moveHint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font-size:10px;color:#f5d8b8;background:#140d16bb;padding:4px 8px;border-radius:8px;pointer-events:none;white-space:nowrap}
 #toast{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);max-width:92%;background:#160f17eF;border:1px solid #87535a;border-radius:9px;padding:7px 11px;font-size:12px;text-align:center;color:#f7dfc7;pointer-events:none}
 footer{background:#1b111a;border-top:1px solid #55343e;padding:7px 8px calc(7px + env(safe-area-inset-bottom))}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.tabs button{font-size:12px;min-height:44px}.builds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}.builds button{font-size:11px;min-height:48px;padding:5px 2px}.builds small{display:block;color:#e9c17b;font-size:10px;margin-top:2px}
@@ -31,21 +36,22 @@ footer{background:#1b111a;border-top:1px solid #55343e;padding:7px 8px calc(7px 
 <body>
 <div id="app">
 <header>
- <div class="headrow"><div class="brand">晦界：夜守 <span style="font:10px system-ui;color:#d7ad79;letter-spacing:1px">V1.5</span></div><div class="stats">
+ <div class="headrow"><div class="brand">晦界：夜守 <span style="font:10px system-ui;color:#d7ad79;letter-spacing:1px">V2.0</span></div><div class="stats">
   <span class="stat">金 <b id="gold">180</b></span><span class="stat">能 <b id="energy">100</b></span><span class="stat">核心 <b id="hp">100</b></span><span class="stat">夜 <b id="wave">0</b></span>
  </div></div>
- <div id="sub">幽暗基地｜單人守夜 · 地形限制建造 · 昼夜皆可建設</div>
+ <div id="sub">自由探索｜移動採集 · 建造防守 · 礦場全天候產金</div>
 </header>
 <main>
  <canvas id="game" width="720" height="900"></canvas>
  <div id="toast">選擇建築，再點擊空格建造。道路可通行且可建造；森林、岩石與廢墟需先清除。</div>
+ <div id="controls"><div id="stickBase"><div id="stickKnob"></div></div><button id="actBtn">攻擊</button><div id="moveHint">左側搖桿移動｜靠近資源自動採集｜點擊地圖建造</div></div>
  <div id="overlay"><div class="panel">
   <h2>晦界：夜守</h2>
-  <p>守住核心，善用完整地圖與地形，在每個夜晚抵擋逐漸增強的異界侵襲。</p>
+  <p>自由移動探索基地、靠近資源自動採集，白天建設，夜晚抵擋逐漸增強的異界侵襲。</p>
   <div class="mode"><button id="solo" class="active">單人守夜</button><button id="coop" disabled>雙人協力（後續）</button></div>
-  <p id="modeInfo">單人正式玩法：收集資源、清理障礙、規劃防線，盡可能守住核心。</p>
+  <p id="modeInfo">左側虛擬搖桿移動角色；靠近資源自動採集。選擇建築後點擊地圖放置，夜晚可移動並攻擊怪物。</p>
   <button class="primary" id="start">進入基地</button>
-  <p class="note">第一版以完整單人守夜為主。線上雙人協力將在單人玩法穩定後開發。</p>
+  <p class="note">V2.0 測試版：左側搖桿移動、右側攻擊；點選建築後點擊地圖放置。雙人連線尚未開放。</p>
  </div></div>
 </main>
 <footer>
@@ -69,26 +75,29 @@ const $=id=>document.getElementById(id);
 let gold=180,energy=100,hp=100,wave=0,phase='day',phaseT=0,spawnT=0,started=false,ended=false;
 let mode='solo',selected='mine',action='build',buildings=[],enemies=[],shots=[],selectedBuilding=null,unlocked=10,toastTimer=0,terrain=[];
 let tech={economy:0,attack:0,core:0};
-const SAVE_KEY='huijie_nightwatch_save_v14';
+let player={x:OX+4*CELL+CELL/2,y:OY+6*CELL+CELL/2,face:1,hp:100,attack:0};
+let loot=[];let joy={x:0,y:0,active:false,pointer:null};
+const SAVE_KEY='huijie_nightwatch_save_v20';
 let saveClock=0;
 function saveGame(){
  if(!started||ended)return;
  try{
-  const data={v:14,gold,energy,hp,wave,phase,phaseT,spawnT,started,ended,
-   buildings,enemies,shots,terrain,tech,selected,action};
+  const data={v:20,gold,energy,hp,wave,phase,phaseT,spawnT,started,ended,
+   buildings,enemies,shots,terrain,tech,selected,action,player,loot};
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));
  }catch(e){console.warn('存檔失敗',e)}
 }
 function loadGame(){
  try{
   const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
-  const d=JSON.parse(raw);if(!d||d.v!==14||!d.started||d.ended)return false;
+  const d=JSON.parse(raw);if(!d||d.v!==20||!d.started||d.ended)return false;
   gold=d.gold;energy=d.energy;hp=d.hp;wave=d.wave;phase=d.phase;
   phaseT=d.phaseT||0;spawnT=d.spawnT||0;buildings=d.buildings||[];
   enemies=d.enemies||[];shots=d.shots||[];terrain=d.terrain||[];
   tech=d.tech||{economy:0,attack:0,core:0};selected=d.selected||'mine';
-  action=d.action||'build';started=true;ended=false;selectedBuilding=null;unlocked=10;
-  $('overlay').style.display='none';
+  action=d.action||'build';player=d.player||{x:at(4,6)[0],y:at(4,6)[1],face:1,hp:100,attack:0};loot=d.loot||[];
+  started=true;ended=false;selectedBuilding=null;unlocked=10;
+  $('overlay').style.display='none';$('stickBase').style.display='block';$('actBtn').style.display='block';$('moveHint').style.display='block';
   document.querySelectorAll('[data-type]').forEach(b=>b.classList.toggle('active',b.dataset.type===selected));
   $('clearTerrain').classList.toggle('active',action==='clear');
   updateUI();say('已恢復上次的守夜進度。');
@@ -179,10 +188,19 @@ function drawEnemy(e){
  rect(-15,-25,30,4,'#26151b');rect(-15,-25,30*Math.max(0,e.hp/e.max),4,'#c94851');
  ctx.restore();
 }
+function drawPlayer(){
+ ctx.save();ctx.translate(player.x,player.y);
+ rect(-12,12,24,7,'#100b12');rect(-9,-10,18,24,'#3e6172');rect(-8,-19,16,13,'#d4b49a');
+ rect(-6,-15,4,3,'#281923');rect(3,-15,4,3,'#281923');rect(player.face>=0?2:-8,1,7,3,'#e0b46e');
+ if(player.attack>0){ctx.strokeStyle='#ffe2a1';ctx.lineWidth=4;ctx.beginPath();ctx.arc(player.face>0?18:-18,-2,22,-.8,.8);ctx.stroke()}
+ ctx.restore();
+}
 function draw(){
  drawBackdrop();drawGrid();
+ loot.forEach(o=>{ctx.save();ctx.translate(o.x,o.y);rect(-10,-10,20,20,o.kind==='gold'?'#b77b36':'#286d91');pixelText(o.kind==='gold'?'金':'能',0,5,11,'#fff0b7');ctx.restore()});
  buildings.forEach(drawBuilding);
  enemies.forEach(drawEnemy);
+ drawPlayer();
  // defensive projectiles
  shots.forEach(s=>{rect(s.x-3,s.y-3,7,7,s.color)});
  // wave gate marks around perimeter
@@ -196,16 +214,16 @@ function updateUI(){
 function choose(t){selected=t;action='build';document.querySelectorAll('[data-type]').forEach(b=>b.classList.toggle('active',b.dataset.type===t));$('clearTerrain').classList.remove('active');say(`已選擇${names[t]}，消耗 ${costs[t]} 金幣。`)}
 $('clearTerrain').onclick=()=>{action='clear';document.querySelectorAll('[data-type]').forEach(b=>b.classList.remove('active'));$('clearTerrain').classList.add('active');say('清除模式：點選森林、岩石或廢墟開闢建造空間。道路是可通行地面，不是障礙物。')};
 document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>choose(b.dataset.type));
-$('solo').onclick=()=>{mode='solo';$('solo').classList.add('active');$('coop').classList.remove('active');$('modeInfo').textContent='單人正式玩法：收集資源、清理障礙、規劃防線，盡可能守住核心。'};
+$('solo').onclick=()=>{mode='solo';$('solo').classList.add('active');$('coop').classList.remove('active');$('modeInfo').textContent='左側虛擬搖桿移動角色；靠近資源自動採集。選擇建築後點擊地圖放置，夜晚可移動並攻擊怪物。'};
 $('coop').onclick=()=>say('雙人協力將在單人版本完成後推出。');
 function resetGame(){
  mode='solo';$('solo').classList.add('active');$('coop').classList.remove('active');
  gold=180;energy=100;hp=100;wave=0;phase='day';phaseT=0;spawnT=0;generateTerrain();
  started=true;ended=false;buildings=[];enemies=[];shots=[];selectedBuilding=null;unlocked=10;
- tech={economy:0,attack:0,core:0};selected='mine';action='build';$('clearTerrain').classList.remove('active');
+ tech={economy:0,attack:0,core:0};player={x:at(4,6)[0],y:at(4,6)[1],face:1,hp:100,attack:0};loot=[];for(let i=0;i<9;i++){const gx=1+Math.floor(Math.random()*8),gy=1+Math.floor(Math.random()*8);if(!occupied(gx,gy)&&!terrainAt(gx,gy))loot.push({x:at(gx,gy)[0],y:at(gx,gy)[1],kind:i%3===0?'energy':'gold',value:i%3===0?12:18});}selected='mine';action='build';$('clearTerrain').classList.remove('active');
  document.querySelectorAll('[data-type]').forEach(b=>b.classList.toggle('active',b.dataset.type==='mine'));
- $('overlay').style.display='none';$('overlay').querySelector('h2').textContent='晦界：夜守';
- $('start').textContent='進入基地';$('modeInfo').textContent='單人正式玩法：收集資源、清理障礙、規劃防線，盡可能守住核心。';
+ $('overlay').style.display='none';$('stickBase').style.display='block';$('actBtn').style.display='block';$('moveHint').style.display='block';$('overlay').querySelector('h2').textContent='晦界：夜守';
+ $('start').textContent='進入基地';$('modeInfo').textContent='左側虛擬搖桿移動角色；靠近資源自動採集。選擇建築後點擊地圖放置，夜晚可移動並攻擊怪物。';
  updateUI();say('新的守夜開始！完整 10 × 10 地圖已開放。森林、岩石與廢墟會阻擋建造；道路可通行也可建造，資源地上的礦場產出更高。');
  saveGame();
 }
@@ -256,6 +274,21 @@ function pointer(ev){
  updateUI();say(`${names[selected]}建造完成。`);
 }
 canvas.addEventListener('pointerdown',pointer);
+const stickBase=$('stickBase'),stickKnob=$('stickKnob');
+function setJoy(ev){
+ const r=stickBase.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=ev.clientX-cx,dy=ev.clientY-cy,dist=Math.hypot(dx,dy),max=39;
+ if(dist>max){dx=dx/dist*max;dy=dy/dist*max;}
+ joy.x=dx/max;joy.y=dy/max;
+ stickKnob.style.transform=`translate(${dx}px,${dy}px)`;
+}
+stickBase.addEventListener('pointerdown',e=>{e.preventDefault();joy.active=true;joy.pointer=e.pointerId;stickBase.setPointerCapture(e.pointerId);setJoy(e);});
+stickBase.addEventListener('pointermove',e=>{if(joy.active&&e.pointerId===joy.pointer){e.preventDefault();setJoy(e);}});
+function stopJoy(e){if(joy.active&&e.pointerId===joy.pointer){joy.active=false;joy.pointer=null;joy.x=0;joy.y=0;stickKnob.style.transform='translate(0,0)';}}
+stickBase.addEventListener('pointerup',stopJoy);stickBase.addEventListener('pointercancel',stopJoy);
+$('actBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(!started)return;player.attack=.25;let target=null,dist=58;for(const en of enemies){const d=Math.hypot(en.x-player.x,en.y-player.y);if(d<dist){target=en;dist=d;}}if(target){target.hp-=22+tech.attack*4;if(target.hp<=0){gold+=target.brute?28:11;target.dead=true;}say('近身攻擊！');}else say('附近沒有可攻擊的異界生物。');
+});
+
 // iOS 防止雙擊／雙指手勢造成頁面意外縮放；保留單指遊戲操作。
 for(const type of ['gesturestart','gesturechange','gestureend']){document.addEventListener(type,e=>e.preventDefault(),{passive:false});}
 document.addEventListener('touchmove',e=>{if(e.touches && e.touches.length>1)e.preventDefault();},{passive:false});
@@ -272,16 +305,28 @@ function spawn(){
 function tick(dt){
  if(!started||ended)return;
  phaseT+=dt;
+ // 礦場與發電機全天候生產，包含夜晚。
+ gold+=dt*(1+buildings.filter(b=>b.type==='mine').reduce((sum,b)=>sum+(terrainAt(b.x,b.y)==='resource'?2.25:1.5),0)*(1+tech.economy*.35));
+ energy=Math.min(200,energy+dt*(.6+buildings.filter(b=>b.type==='gen').length*1.1));
+ // 玩家自由移動：障礙地形、建築與核心會阻擋角色。
+ const speed=150, mx=joy.x, my=joy.y;
+ if(Math.abs(mx)+Math.abs(my)>.05){
+  const nx=player.x+mx*speed*dt,ny=player.y+my*speed*dt;
+  const gx=Math.floor((nx-OX)/CELL),gy=Math.floor((ny-OY)/CELL);
+  const blocked=!inUnlocked(gx,gy)||['forest','rock','ruin'].includes(terrainAt(gx,gy))||occupied(gx,gy);
+  if(!blocked){player.x=nx;player.y=ny;}
+  if(Math.abs(mx)>.1)player.face=mx>0?1:-1;
+ }
+ loot=loot.filter(o=>{if(Math.hypot(player.x-o.x,player.y-o.y)<28){if(o.kind==='gold')gold+=o.value;else energy=Math.min(200,energy+o.value);say(o.kind==='gold'?`拾取 ${o.value} 金幣。`:`拾取 ${o.value} 能源。`);return false;}return true;});
+ player.attack=Math.max(0,player.attack-dt);
  if(phase==='day'){
-  gold+=dt*(1+buildings.filter(b=>b.type==='mine').reduce((sum,b)=>sum+(terrainAt(b.x,b.y)==='resource'?2.25:1.5),0)*(1+tech.economy*.35));
-  energy=Math.min(200,energy+dt*(.6+buildings.filter(b=>b.type==='gen').length*1.1));
   if(phaseT>=20){phase='night';phaseT=0;wave++;spawnT=0;say(`第 ${wave} 夜來襲！守住核心。`)}
  }else{
   spawnT+=dt;if(spawnT>Math.max(.7,2.1-wave*.07)){spawnT=0;spawn()}
   if(phaseT>=24){phase='day';phaseT=0;hp=Math.min(100+tech.core*25,hp+5);say('天亮了，核心恢復 5 點耐久，整備並擴張基地。')}
  }
  for(const b of buildings){if(b.type==='arrow'||b.type==='arc'){b.cool-=dt;if(b.cool<=0){let target=null,dmin=1e9;const [bx,by]=at(b.x,b.y);for(const e of enemies){let d=Math.hypot(e.x-bx,e.y-by);if(d<b.range&&d<dmin){target=e;dmin=d}}if(target && energy>=1){energy-=1;target.hp-=b.damage;b.cool=b.rate;shots.push({x:target.x,y:target.y,color:b.type==='arc'?'#c7a2ff':'#f2c16b',life:.18});if(target.hp<=0){gold+=target.brute?28:11;target.dead=true}}}}}
- for(const e of enemies){if(e.dead)continue;const [cx,cy]=at(core.x,core.y),dx=cx-e.x,dy=cy-e.y,d=Math.hypot(dx,dy)||1;e.x+=dx/d*e.speed*dt;e.y+=dy/d*e.speed*dt;if(d<29){hp-=e.damage;e.dead=true}}
+ for(const e of enemies){if(e.dead)continue;const pd=Math.hypot(player.x-e.x,player.y-e.y);const tx=pd<125?player.x:at(core.x,core.y)[0],ty=pd<125?player.y:at(core.x,core.y)[1],dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy)||1;e.x+=dx/d*e.speed*dt;e.y+=dy/d*e.speed*dt;if(pd<22){player.hp-=e.damage*dt;if(player.hp<=0){player.hp=100;gold=Math.max(0,gold-20);player.x=at(4,6)[0];player.y=at(4,6)[1];say('角色倒地，返回核心並損失 20 金幣。');}}else if(pd>=125&&d<29){hp-=e.damage;e.dead=true}}
  enemies=enemies.filter(e=>!e.dead);shots=shots.filter(s=>(s.life-=dt)>0);
  if(hp<=0){hp=0;ended=true;say(`核心陷落｜守住第 ${wave} 夜`);$('overlay').style.display='flex';$('overlay').querySelector('h2').textContent='核心陷落';$('modeInfo').textContent=`本次守住第 ${wave} 夜。重新開始會重置基地與資源。`;$('start').textContent='重新開始';}
  updateUI();
