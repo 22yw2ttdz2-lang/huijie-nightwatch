@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101018">
+<title>晦界：夜守 - 試玩版</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101018;color:#eee;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;touch-action:manipulation}
+#app{height:100dvh;display:flex;flex-direction:column;max-width:900px;margin:auto;background:#15151f}
+header{padding:env(safe-area-inset-top) 12px 8px;background:#1c1b29;border-bottom:1px solid #40364b}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:17px;margin:4px 0;color:#e6d8b8;letter-spacing:2px}
+.stats{display:flex;gap:7px;flex-wrap:wrap;font-size:12px;color:#e8d9b5}
+.stat{background:#292638;border:1px solid #51445d;border-radius:8px;padding:5px 8px}
+#status{font-size:12px;color:#c9b9a0;margin-top:6px}
+main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px;position:relative}
+canvas{display:block;width:100%;height:100%;max-height:100%;background:#202331;border:2px solid #514454;border-radius:8px;image-rendering:pixelated;touch-action:none}
+footer{padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#1c1b29;border-top:1px solid #40364b}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+button{border:1px solid #66516b;border-radius:10px;background:#30283c;color:#f5ead6;padding:10px 4px;font-weight:700;font-size:12px;min-height:46px}
+button:active{transform:scale(.97);background:#55405e}
+button.selected{outline:2px solid #e7bd70;background:#55402f}
+#hint{text-align:center;color:#b7a9b7;font-size:11px;margin-top:6px}
+#overlay{position:absolute;inset:8px;background:#090910dd;display:flex;align-items:center;justify-content:center;border-radius:8px;padding:22px;text-align:center}
+.panel{max-width:420px;background:#211e2c;border:1px solid #806b70;border-radius:14px;padding:20px;box-shadow:0 10px 40px #0009}
+.panel h2{color:#e9c98d;margin:0 0 10px}.panel p{line-height:1.6;color:#ddd0c4;font-size:14px}
+.panel button{width:100%;font-size:15px;margin-top:8px}
+.small{font-size:11px;color:#a99cae}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+ <div class="top"><h1>晦界：夜守</h1><div class="stats">
+  <span class="stat">◆ <b id="gold">120</b></span><span class="stat">核心 <b id="hp">100</b></span><span class="stat">夜次 <b id="wave">0</b></span>
+ </div></div>
+ <div id="status">白晝 · 建設時間</div>
+</header>
+<main>
+ <canvas id="game" width="480" height="640" aria-label="晦界夜守遊戲畫面"></canvas>
+ <div id="overlay"><div class="panel">
+  <h2>晦界：夜守</h2>
+  <p>夜幕正在逼近。建造資源屋累積金幣，部署防禦塔守住核心。白晝建設，黑夜迎戰。</p>
+  <p class="small">觸控操作：先選下方建築，再點擊地圖空格放置。點擊建築可查看升級。</p>
+  <button id="start">開始守夜</button>
+ </div></div>
+</main>
+<footer>
+ <div class="actions">
+  <button data-build="mine" class="selected">資源屋<br>50 金</button>
+  <button data-build="arrow">箭塔<br>70 金</button>
+  <button data-build="arcane">秘法塔<br>110 金</button>
+  <button id="upgrade">升級選取<br>—</button>
+ </div>
+ <div id="hint">選擇建築，再點擊空地建造。核心不可建造。</div>
+</footer>
+</div>
+<script>
+(()=>{
+const c=document.getElementById('game'),ctx=c.getContext('2d');
+const W=480,H=640,cols=8,rows=10,cell=48,ox=48,oy=104;
+const goldEl=document.getElementById('gold'),hpEl=document.getElementById('hp'),waveEl=document.getElementById('wave'),statusEl=document.getElementById('status'),hint=document.getElementById('hint'),overlay=document.getElementById('overlay');
+let gold=120,core=100,wave=0,phase='day',phaseT=0,selected='mine',buildings=[],enemies=[],particles=[],last=0,spawnT=0,gameStarted=false,ended=false,selectedBuilding=null;
+const costs={mine:50,arrow:70,arcane:110};
+const names={mine:'資源屋',arrow:'箭塔',arcane:'秘法塔'};
+const center={x:4,y:5};
+function key(x,y){return x+','+y}
+function occupied(x,y){return buildings.some(b=>b.x===x&&b.y===y)|| (x===center.x&&y===center.y)}
+function pos(x,y){return {x:ox+x*cell+cell/2,y:oy+y*cell+cell/2}}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ // background stone field
+ ctx.fillStyle='#242737';ctx.fillRect(0,0,W,H);
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+  let p=pos(x,y);ctx.fillStyle=(x+y)%2?'#303344':'#343748';ctx.fillRect(ox+x*cell,oy+y*cell,cell-1,cell-1);
+  ctx.strokeStyle='#45485b';ctx.strokeRect(ox+x*cell+.5,oy+y*cell+.5,cell-1,cell-1);
+  // scattered pixel cracks
+  if((x*7+y*11)%9===0){ctx.fillStyle='#4a4651';ctx.fillRect(ox+x*cell+9,oy+y*cell+34,7,2)}
+ }
+ // core
+ let cp=pos(center.x,center.y);
+ ctx.fillStyle='#403348';ctx.fillRect(cp.x-19,cp.y-19,38,38);
+ ctx.fillStyle='#9d5575';ctx.fillRect(cp.x-13,cp.y-14,26,28);
+ ctx.fillStyle='#f0bd83';ctx.fillRect(cp.x-4,cp.y-9,8,18);
+ ctx.fillStyle='#e9c98d';ctx.fillRect(cp.x-22,cp.y-25,44,4);
+ ctx.fillStyle='#eee0c8';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText('核心',cp.x,cp.y+32);
+ // buildings
+ for(const b of buildings){let p=pos(b.x,b.y);ctx.save();ctx.translate(p.x,p.y);
+  if(b.type==='mine'){ctx.fillStyle='#574c39';ctx.fillRect(-16,-14,32,28);ctx.fillStyle='#d2a34e';ctx.fillRect(-10,-9,20,18);ctx.fillStyle='#f5d889';ctx.fillRect(-3,-16,6,8)}
+  if(b.type==='arrow'){ctx.fillStyle='#59443b';ctx.fillRect(-16,-15,32,30);ctx.fillStyle='#b58a61';ctx.fillRect(-5,-20,10,26);ctx.fillStyle='#e9d6a4';ctx.fillRect(-2,-24,4,9)}
+  if(b.type==='arcane'){ctx.fillStyle='#343b60';ctx.fillRect(-17,-16,34,32);ctx.fillStyle='#65d5d1';ctx.fillRect(-5,-20,10,24);ctx.fillStyle='#b8ffff';ctx.fillRect(-2,-24,4,8)}
+  ctx.fillStyle='#fff0d0';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('Lv'+b.level,0,27);
+  if(selectedBuilding===b){ctx.strokeStyle='#f4d17f';ctx.lineWidth=2;ctx.strokeRect(-21,-25,42,52)}
+  ctx.restore();
+ }
+ // enemies
+ for(const e of enemies){ctx.fillStyle=e.type==='brute'?'#a94b52':'#75a36e';ctx.fillRect(e.x-9,e.y-9,18,18);ctx.fillStyle='#f3d5b4';ctx.fillRect(e.x-4,e.y-3,3,3);ctx.fillRect(e.x+3,e.y-3,3,3);ctx.fillStyle='#241d28';ctx.fillRect(e.x-8,e.y-14,16,3);ctx.fillStyle='#d75b5b';ctx.fillRect(e.x-8,e.y-14,16*Math.max(0,e.hp/e.max),3)}
+ // particles
+ for(const p of particles){ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3)}
+ // labels
+ ctx.fillStyle='#d7c6a9';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('幽暗基地 · 防線區域',W/2,70);
+ ctx.fillStyle='#887e91';ctx.font='10px sans-serif';ctx.fillText('點擊空格建造｜怪物將從地圖邊緣入侵',W/2,88);
+}
+function ui(){goldEl.textContent=Math.floor(gold);hpEl.textContent=Math.max(0,Math.ceil(core));waveEl.textContent=wave;statusEl.textContent=phase==='day'?'白晝 · 建設時間':'黑夜 · 怪物進攻';}
+function choose(type){selected=type;document.querySelectorAll('[data-build]').forEach(b=>b.classList.toggle('selected',b.dataset.build===type));hint.textContent=`已選擇${names[type]}，造價 ${costs[type]} 金幣。點擊空地建造。`}
+document.querySelectorAll('[data-build]').forEach(b=>b.addEventListener('click',()=>choose(b.dataset.build)));
+document.getElementById('upgrade').addEventListener('click',()=>{
+ if(!selectedBuilding){hint.textContent='請先點擊地圖上的建築。';return}
+ let cost=selectedBuilding.level*55;if(gold<cost){hint.textContent=`升級需要 ${cost} 金幣。`;return}
+ gold-=cost;selectedBuilding.level++;selectedBuilding.damage+=selectedBuilding.type==='mine'?0:2;selectedBuilding.rate*=selectedBuilding.type==='mine'?1.35:1.15;hint.textContent=`${names[selectedBuilding.type]}已升級至 Lv${selectedBuilding.level}。`;ui();
+});
+function pointer(ev){
+ if(!gameStarted||ended)return;
+ const r=c.getBoundingClientRect(),sx=W/r.width,sy=H/r.height;
+ const x=(ev.clientX-r.left)*sx,y=(ev.clientY-r.top)*sy;
+ if(x<ox||x>=ox+cols*cell||y<oy||y>=oy+rows*cell)return;
+ const gx=Math.floor((x-ox)/cell),gy=Math.floor((y-oy)/cell);
+ const b=buildings.find(v=>v.x===gx&&v.y===gy);
+ if(b){selectedBuilding=b;hint.textContent=`${names[b.type]} Lv${b.level}。按「升級選取」強化。`;return}
+ selectedBuilding=null;
+ if(occupied(gx,gy)){hint.textContent='這裡是核心位置，不能建造。';return}
+ if(phase!=='day'){hint.textContent='黑夜期間無法建造，請先撐過這一波。';return}
+ if(gold<costs[selected]){hint.textContent='金幣不足，先累積資源。';return}
+ gold-=costs[selected];buildings.push({x:gx,y:gy,type:selected,level:1,damage:selected==='arrow'?8:selected==='arcane'?15:0,range:selected==='arrow'?125:selected==='arcane'?155:0,rate:selected==='mine'?1.4:selected==='arrow'?.85:1.25,cool:0});ui();
+ hint.textContent=`建造完成：${names[selected]}。點擊建築可選取並升級。`;
+}
+c.addEventListener('pointerdown',pointer);
+function spawn(){
+ let side=Math.floor(Math.random()*4),x,y;
+ if(side===0){x=ox+Math.random()*cols*cell;y=oy-12}
+ if(side===1){x=ox+cols*cell+12;y=oy+Math.random()*rows*cell}
+ if(side===2){x=ox+Math.random()*cols*cell;y=oy+rows*cell+12}
+ if(side===3){x=ox-12;y=oy+Math.random()*rows*cell}
+ const brute=wave%3===0&&Math.random()<.28;
+ enemies.push({x,y,hp:brute?58+wave*5:28+wave*3,max:brute?58+wave*5:28+wave*3,speed:brute?19:29+wave*.7,damage:brute?13:7,type:brute?'brute':'normal',hit:0});
+}
+function update(dt){
+ if(!gameStarted||ended)return;
+ phaseT+=dt;
+ if(phase==='day'){
+  gold+=dt*(1+buildings.filter(b=>b.type==='mine').reduce((s,b)=>s+b.rate,0));
+  if(phaseT>=18){phase='night';phaseT=0;wave++;spawnT=0;hint.textContent=`第 ${wave} 夜來襲！守住核心。`}
+ }else{
+  spawnT+=dt;if(spawnT>=Math.max(.65,2.3-wave*.08)){spawnT=0;spawn()}
+  if(phaseT>=22){phase='day';phaseT=0;enemies=[];hint.textContent='天亮了！抓緊時間建造與升級。'}
+ }
+ for(const b of buildings){if(b.type==='arrow'||b.type==='arcane'){b.cool-=dt;if(b.cool<=0){let target=null,dist=1e9,p=pos(b.x,b.y);for(const e of enemies){let d=Math.hypot(e.x-p.x,e.y-p.y);if(d<b.range&&d<dist){dist=d;target=e}}if(target){target.hp-=b.damage; b.cool=b.rate;particles.push({x:target.x,y:target.y,color:b.type==='arcane'?'#7cf4ec':'#f3c36b'});if(target.hp<=0){gold+=target.type==='brute'?24:10;target.dead=true}}}}
+ }
+ for(const e of enemies){if(e.dead)continue;let p=pos(center.x,center.y),dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;e.x+=dx/d*e.speed*dt;e.y+=dy/d*e.speed*dt;if(d<24){core-=e.damage;e.dead=true;particles.push({x:p.x,y:p.y,color:'#ef6870'})}}
+ enemies=enemies.filter(e=>!e.dead);
+ particles=particles.filter(p=>{p.life=(p.life||.25)-dt;p.y-=dt*12;return p.life>0});
+ if(core<=0){core=0;ended=true;overlay.style.display='flex';overlay.querySelector('h2').textContent='核心陷落';overlay.querySelector('p').textContent=`你守到了第 ${wave} 夜。再次整備防線，挑戰更久的生存紀錄。`;document.getElementById('start').textContent='重新開始'}
+ ui();
+}
+function loop(t){let dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
+document.getElementById('start').addEventListener('click',()=>{
+ if(ended){gold=120;core=100;wave=0;phase='day';phaseT=0;buildings=[];enemies=[];particles=[];ended=false}
+ gameStarted=true;overlay.style.display='none';hint.textContent='白晝開始：先建造資源屋，再部署防禦塔。';ui();
+});
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
