@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#100b12">
-<title>晦界：夜守｜單人測試版 1.4.2</title>
+<title>晦界：夜守｜單人測試版 1.5</title>
 <style>
 :root{--bg:#100b12;--panel:#211720;--line:#62414a;--gold:#f4c66e;--red:#b8434d;--muted:#bba9a5}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:#f6e9dd;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -16,7 +16,7 @@ header{padding:calc(env(safe-area-inset-top) + 7px) 12px 8px;background:#1b111a;
 .stats{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.stat{background:#2c2029;border:1px solid #67434c;border-radius:8px;padding:5px 7px;font-size:12px;white-space:nowrap}
 #sub{font-size:11px;color:#d0aaa1;margin-top:5px}
 main{position:relative;flex:1;min-height:0;padding:7px;display:flex;align-items:center;justify-content:center}
-canvas{width:100%;height:100%;max-height:100%;object-fit:contain;border:1px solid #69434b;border-radius:9px;background:#1a1820;image-rendering:pixelated;touch-action:none}
+canvas{display:block;width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:4 / 5;object-fit:contain;flex:0 1 auto;border:1px solid #69434b;border-radius:9px;background:#1a1820;image-rendering:pixelated;touch-action:none}
 #toast{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);max-width:92%;background:#160f17eF;border:1px solid #87535a;border-radius:9px;padding:7px 11px;font-size:12px;text-align:center;color:#f7dfc7;pointer-events:none}
 footer{background:#1b111a;border-top:1px solid #55343e;padding:7px 8px calc(7px + env(safe-area-inset-bottom))}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.tabs button{font-size:12px;min-height:44px}.builds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}.builds button{font-size:11px;min-height:48px;padding:5px 2px}.builds small{display:block;color:#e9c17b;font-size:10px;margin-top:2px}
@@ -31,7 +31,7 @@ footer{background:#1b111a;border-top:1px solid #55343e;padding:7px 8px calc(7px 
 <body>
 <div id="app">
 <header>
- <div class="headrow"><div class="brand">晦界：夜守 <span style="font:10px system-ui;color:#d7ad79;letter-spacing:1px">V1.4.2</span></div><div class="stats">
+ <div class="headrow"><div class="brand">晦界：夜守 <span style="font:10px system-ui;color:#d7ad79;letter-spacing:1px">V1.5</span></div><div class="stats">
   <span class="stat">金 <b id="gold">180</b></span><span class="stat">能 <b id="energy">100</b></span><span class="stat">核心 <b id="hp">100</b></span><span class="stat">夜 <b id="wave">0</b></span>
  </div></div>
  <div id="sub">幽暗基地｜單人守夜 · 地形限制建造 · 昼夜皆可建設</div>
@@ -234,7 +234,7 @@ $('tech').onclick=()=>{
  };
 function pointer(ev){
  if(!started||ended)return;
- const r=canvas.getBoundingClientRect();const scale=Math.min(r.width/W,r.height/H);const drawnW=W*scale,drawnH=H*scale;const padX=(r.width-drawnW)/2,padY=(r.height-drawnH)/2;const x=(ev.clientX-r.left-padX)/scale,y=(ev.clientY-r.top-padY)/scale;
+ const r=canvas.getBoundingClientRect();const border=1;const cw=Math.max(1,r.width-border*2),ch=Math.max(1,r.height-border*2);const scale=Math.min(cw/W,ch/H);const drawnW=W*scale,drawnH=H*scale;const padX=(cw-drawnW)/2,padY=(ch-drawnH)/2;const x=(ev.clientX-r.left-border-padX)/scale,y=(ev.clientY-r.top-border-padY)/scale;
  const gx=Math.floor((x-OX)/CELL),gy=Math.floor((y-OY)/CELL);
  if(gx<0||gy<0||gx>=N||gy>=N)return;
  if(!inUnlocked(gx,gy)){say('這塊土地尚未解鎖，請先擴張基地。');return}
