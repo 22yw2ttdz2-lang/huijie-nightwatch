@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#100b12">
-<title>晦界：夜守｜地形選擇策略塔防 V2.7</title>
+<title>晦界：夜守｜地形選擇策略塔防 V2.8</title>
 <style>
 :root{--bg:#100b12;--panel:#211720;--line:#62414a;--gold:#f4c66e;--red:#b8434d;--muted:#bba9a5}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:#f6e9dd;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -41,7 +41,7 @@ footer{background:#1b111a;border-top:1px solid #55343e;padding:7px 8px calc(7px 
 .note{font-size:10px!important;color:#bba9a5!important}
 @media(max-width:390px){.panel{padding-left:12px;padding-right:12px}.title-scene{height:36vh;min-height:240px}.panel h2{font-size:22px}.panel p{font-size:12px}.terrain-choice{font-size:11px;min-height:54px}.mode button{min-height:42px}.brand{font-size:17px}.stat{font-size:10px;padding:4px 5px}.tabs button{font-size:11px}.builds button{font-size:10px}}
 
-/* V2.7：以玩家提供的實際遊戲截圖作為開始頁主視覺 */
+/* V2.8：以玩家提供的實際遊戲截圖作為開始頁主視覺 */
 .title-scene.entry-image-scene{
   height:clamp(280px,48vh,520px);
   width:100%;
@@ -79,7 +79,7 @@ footer{background:#1b111a;border-top:1px solid #55343e;padding:7px 8px calc(7px 
 }
 
 
-/* V2.7 起始頁：臥室、游蕩鬼影、關卡選擇 */
+/* V2.8 起始頁：臥室、游蕩鬼影、關卡選擇 */
 #overlay{background:
  radial-gradient(ellipse at 50% 22%,#622632 0%,#26131f 45%,#08070c 100%);}
 .panel{gap:7px;padding-top:calc(env(safe-area-inset-top) + 14px);padding-bottom:calc(env(safe-area-inset-bottom) + 14px)}
@@ -161,7 +161,7 @@ footer{background:#1b111a;border-top:1px solid #55343e;padding:7px 8px calc(7px 
 }
 
 
-/* V2.7 橫向戰場版：參考圖的中央城堡、左右怪物通道、底部建造列 */
+/* V2.8 橫向戰場版：參考圖的中央城堡、左右怪物通道、底部建造列 */
 #app{max-width:none;width:100%;height:100vh;height:100svh}
 header{padding:5px 14px;background:#160f17}
 .headrow{min-height:34px}
@@ -208,12 +208,31 @@ body.playing #app{height:100vh;height:100svh}
  .builds{max-width:1000px;margin:auto;width:100%}
 }
 
+
+/* V2.8：第二張參考圖的城堡床鋪基地構圖 */
+canvas{
+ width:auto!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+ aspect-ratio:16 / 9!important;object-fit:contain!important;
+ border:1px solid #8a5962!important;border-radius:5px!important;
+}
+.builds{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:7px!important}
+.builds button{min-height:52px!important;font-size:12px!important;border-radius:9px!important}
+.tabs button{min-height:38px!important}
+@media(max-height:430px){
+ header{padding:2px 10px!important}
+ .headrow{min-height:27px!important}
+ #sub{font-size:9px!important}
+ footer{padding:3px 6px calc(3px + env(safe-area-inset-bottom))!important}
+ .builds button{min-height:42px!important;font-size:10px!important}
+ .builds small{font-size:9px!important}
+}
+
 </style>
 </head>
 <body>
 <div id="app">
 <header>
- <div class="headrow"><div class="brand">晦界：夜守 <span style="font:10px system-ui;color:#d7ad79;letter-spacing:1px">V2.7</span></div><div class="stats">
+ <div class="headrow"><div class="brand">晦界：夜守 <span style="font:10px system-ui;color:#d7ad79;letter-spacing:1px">V2.8</span></div><div class="stats">
   <span class="stat">金 <b id="gold">180</b></span><span class="stat">能 <b id="energy">100</b></span><span class="stat">核心 <b id="hp">100</b></span><span class="stat">夜 <b id="wave">0</b></span>
  </div></div>
  <div id="sub">地形選擇｜怪物優先走道路 · 道路加速 80% · 礦場全天候產金</div>
@@ -242,7 +261,7 @@ body.playing #app{height:100vh;height:100svh}
   <div class="mode"><button id="solo" class="active">單人守夜</button><button id="coop" disabled>雙人協力（後續）</button></div>
   <p id="modeInfo">選擇地形後開始。點選建築，再點擊合法格子放置；白天與夜晚都可建造，礦場全天候產金。</p>
   <button class="primary" id="start">起身，進入橫向戰場</button>
-  <p class="note">V2.7｜鬼影會在房間外偶爾出現。選擇關卡後開始守夜。</p>
+  <p class="note">V2.8｜鬼影會在房間外偶爾出現。選擇關卡後開始守夜。</p>
  </div></div>
 </main>
 <div id="rotateNotice"><div class="rotate-card"><div class="rotate-icon">↻</div><strong>請將手機橫向</strong><span>《晦界：夜守》採用橫向戰場配置</span></div></div>
@@ -262,13 +281,13 @@ body.playing #app{height:100vh;height:100svh}
 <script>
 (()=>{
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');
-const W=1200,H=675,N=10,CELL=48,OX=360,OY=38;
+const W=1200,H=675,N=10,CELL=56,OX=320,OY=42;
 const $=id=>document.getElementById(id);
-let gold=180,energy=100,hp=100,wave=0,phase='day',phaseT=0,spawnT=0,started=false,ended=false;
+let gold=180,energy=100,hp=100,wave=0,phase='day',phaseT=0,spawnT=0,started=false,ended=false,visualTime=0;
 let mode='solo',selected='mine',action='build',buildings=[],enemies=[],shots=[],selectedBuilding=null,unlocked=10,toastTimer=0,terrain=[];
 let tech={economy:0,attack:0,core:0};
 let mapStyle='forest',mapVariant=1;
-const SAVE_KEY='huijie_nightwatch_save_v24';
+const SAVE_KEY='huijie_nightwatch_save_v25';
 let saveClock=0;
 function saveGame(){
  if(!started||ended)return;
@@ -339,54 +358,63 @@ function generateTerrain(){
 function say(s){$('toast').textContent=s;toastTimer=2.5}
 function inUnlocked(x,y){return x>=0&&x<N&&y>=0&&y<N}
 function at(x,y){return [OX+x*CELL+CELL/2, OY+y*CELL+CELL/2]}
-function occupied(x,y){return (x===core.x&&y===core.y)||buildings.some(b=>b.x===x&&b.y===y)}
+function occupied(x,y){return (Math.abs(x-core.x)<=1&&Math.abs(y-core.y)<=1)||buildings.some(b=>b.x===x&&b.y===y)}
 function terrainAt(x,y){return terrain[y]?.[x]||null}
 function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
 function pixelText(t,x,y,size=14,color='#f4e1c9'){ctx.font=`bold ${size}px system-ui`;ctx.textAlign='center';ctx.fillStyle='#160e14';ctx.fillText(t,x+2,y+2);ctx.fillStyle=color;ctx.fillText(t,x,y)}
 function drawBackdrop(){
- rect(0,0,W,H,'#100d14');
- // Side lanes and dark forest margins.
- rect(0,0,OX-10,H,'#17121a');rect(OX+N*CELL+10,0,W-(OX+N*CELL+10),H,'#17121a');
- for(let i=0;i<13;i++){
-  const y=i*58;
-  rect(0,y,OX-12,2,'#30232d');rect(OX+N*CELL+12,y,W-(OX+N*CELL+12),2,'#30232d');
+ rect(0,0,W,H,'#100b13');
+ // Outer haunted forest and stone approach lanes.
+ for(let y=0;y<H;y+=38){
+  rect(0,y,W,2,'#241923');
+  rect(0,y+18,120,1,'#30202a');rect(W-120,y+18,120,1,'#30202a');
  }
- // Blood moon and ruined skyline in the far-left margin.
- ctx.fillStyle='#a63f49';ctx.beginPath();ctx.arc(92,92,48,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#d66a61';ctx.beginPath();ctx.arc(78,78,34,0,Math.PI*2);ctx.fill();
- for(let i=0;i<7;i++){
-  const x=145+i*28,ht=45+(i*31%75);
-  rect(x,190-ht,18,ht,'#211923');rect(x+5,195-ht,4,8,'#c28a59');
+ // Red moon, broken rooftops and dark trees on both flanks.
+ ctx.fillStyle='#a94750';ctx.beginPath();ctx.arc(92,95,45,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#d36a62';ctx.beginPath();ctx.arc(82,84,32,0,Math.PI*2);ctx.fill();
+ for(let i=0;i<9;i++){
+  const x=25+i*24,ht=55+(i*37%90);
+  rect(x,225-ht,15,ht,'#211923');rect(x+4,228-ht,4,7,'#c18b61');
+  rect(x+9,225-ht-12,4,20,'#17201c');
  }
- // Right-side ruined gate and dim lamps.
- for(let i=0;i<5;i++){
-  const x=900+i*58;
-  rect(x,65,7,480,'#29202a');rect(x+22,65,5,480,'#201a24');
+ for(let i=0;i<9;i++){
+  const x=930+i*27,ht=50+(i*29%95);
+  rect(x,230-ht,17,ht,'#211923');rect(x+5,233-ht,4,8,'#c18b61');
+  rect(x+11,230-ht-15,4,23,'#17201c');
  }
- for(const [x,y] of [[250,90],[950,90],[250,570],[950,570]]){
-  rect(x,y,4,24,'#8d684a');rect(x-8,y-7,20,17,'#f0bd69');
-  ctx.fillStyle='rgba(245,181,92,.18)';ctx.beginPath();ctx.arc(x+2,y+2,28,0,Math.PI*2);ctx.fill();
+ // Side lanes with broken paving stones, arrows pointing toward the fortress.
+ for(let y=100;y<590;y+=46){
+  rect(18,y,260,4,'#30232e');rect(922,y,260,4,'#30232e');
+  rect(40+(y%3)*9,y+12,24,3,'#49333a');rect(1010-(y%4)*8,y+12,24,3,'#49333a');
  }
- // Central fortress frame around the 10x10 build grid.
- rect(OX-18,OY-18,N*CELL+36,N*CELL+36,'#17131b');
- ctx.strokeStyle='#8b6b69';ctx.lineWidth=8;ctx.strokeRect(OX-15,OY-15,N*CELL+30,N*CELL+30);
- ctx.strokeStyle='#40313a';ctx.lineWidth=3;ctx.strokeRect(OX-7,OY-7,N*CELL+14,N*CELL+14);
- // Bed-room marker / core label.
- pixelText('夜守基地',OX+N*CELL/2,20,15,'#f0d2ad');
- pixelText('左側入口',170,H/2,12,'#d49b91');
- pixelText('右側入口',1030,H/2,12,'#d49b91');
- // Objective and stage text in side panels.
- ctx.textAlign='left';ctx.font='bold 15px system-ui';ctx.fillStyle='#f1cc82';ctx.fillText('生存目標',22,280);
- ctx.font='12px system-ui';ctx.fillStyle='#d8c4bd';
- ctx.fillText('守住中央床鋪',22,306);ctx.fillText('建造防線・收集資源',22,328);
- ctx.fillText('怪物會從兩側來襲',22,350);
- ctx.textAlign='left';ctx.font='bold 15px system-ui';ctx.fillStyle='#f1cc82';ctx.fillText('夜間警戒',900,280);
- ctx.font='12px system-ui';ctx.fillStyle='#d8c4bd';
- ctx.fillText('道路可加速怪物',900,306);ctx.fillText('塔樓自動攻擊',900,328);
- ctx.fillText('每五夜迎戰首領',900,350);
- // Atmospheric fog bands.
- for(let i=0;i<4;i++){ctx.fillStyle=`rgba(125,65,77,${.035+i*.012})`;ctx.fillRect(0,420+i*55,W,18)}
+ for(const [x,y] of [[265,105],[265,560],[935,105],[935,560]]){
+  rect(x,y,5,28,'#8d684a');rect(x-8,y-8,22,18,'#f0bd69');
+  ctx.fillStyle='rgba(245,181,92,.16)';ctx.beginPath();ctx.arc(x+2,y,34,0,Math.PI*2);ctx.fill();
+ }
+ // Castle curtain walls around the central 10x10 construction yard.
+ rect(OX-28,OY-28,N*CELL+56,N*CELL+56,'#19131b');
+ rect(OX-22,OY-22,N*CELL+44,12,'#8d7777');
+ rect(OX-22,OY+N*CELL+10,N*CELL+44,12,'#8d7777');
+ rect(OX-22,OY-10,12,N*CELL+20,'#8d7777');
+ rect(OX+N*CELL+10,OY-10,12,N*CELL+20,'#8d7777');
+ ctx.strokeStyle='#d0a17c';ctx.lineWidth=3;ctx.strokeRect(OX-24,OY-24,N*CELL+48,N*CELL+48);
+ // Gate openings and red banners.
+ rect(OX+N*CELL/2-26,OY-31,52,18,'#3b202b');
+ rect(OX+N*CELL/2-26,OY+N*CELL+13,52,18,'#3b202b');
+ rect(OX-31,OY+N*CELL/2-24,18,48,'#3b202b');
+ rect(OX+N*CELL+13,OY+N*CELL/2-24,18,48,'#3b202b');
+ rect(OX+N*CELL/2-8,OY-30,16,15,'#a33e4b');
+ rect(OX+N*CELL/2-8,OY+N*CELL+13,16,15,'#a33e4b');
+ // Small labels are deliberately outside the build grid.
+ pixelText('迷霧入口',140,H/2,13,'#d49b91');
+ pixelText('怪物來襲',1060,H/2,13,'#d49b91');
+ // Soft drifting fog.
+ for(let i=0;i<4;i++){
+  ctx.fillStyle=`rgba(125,65,77,${.025+i*.012})`;
+  ctx.fillRect(0,390+i*54,W,20);
+ }
 }
+
 function drawGrid(){
  const start=0;
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
@@ -405,18 +433,50 @@ function drawGrid(){
    else if(t==='resource'){rect(px+12,py+14,40,37,'#6c552f');rect(px+19,py+21,10,11,'#e8bd63');rect(px+34,py+33,9,10,'#f2d48b')}
    pixelText(t==='resource'?'資':t==='road'?'路':terrainInfo[t].mark,px+32,py+60,10,'#f4d6a7');
   }
-  if(x===core.x&&y===core.y)drawCore(px,py);
+
  }
  // border
  ctx.strokeStyle='#94706a';ctx.lineWidth=4;ctx.strokeRect(OX-3,OY-3,N*CELL-2,N*CELL-2);
 }
 function drawCore(px,py){
- // 基地核心改為守夜者的床鋪；床鋪保留為整個基地的視覺中心。
- rect(px+5,py+7,54,51,'#211923');rect(px+10,py+11,44,43,'#72505a');
- rect(px+14,py+15,36,35,'#382735');rect(px+17,py+18,13,11,'#e2c9a7');
- rect(px+17,py+30,31,17,'#8f4054');rect(px+20,py+32,24,12,'#b65e68');
- rect(px+12,py+9,40,5,'#d0a17c');rect(px+12,py+51,40,5,'#d0a17c');
- pixelText('安眠核心',px+32,py+65,10,'#f5d7b1');
+ // Bed room is a visible 3x3 room; the logical core remains the center tile.
+ const left=px-CELL,top=py-CELL,size=CELL*3;
+ rect(left-5,top-5,size+10,size+10,'#17121a');
+ rect(left,top,size,size,'#59414a');
+ for(let yy=0;yy<3;yy++)for(let xx=0;xx<3;xx++){
+  rect(left+xx*CELL+2,top+yy*CELL+2,CELL-4,CELL-4,(xx+yy)%2?'#51404a':'#493943');
+  rect(left+xx*CELL+5,top+yy*CELL+6,CELL-10,2,'#70535a');
+ }
+ // Room perimeter and warm timber trim.
+ rect(left,top,size,6,'#b28b72');rect(left,top+size-6,size,6,'#b28b72');
+ rect(left,top,6,size,'#b28b72');rect(left+size-6,top,6,size,'#b28b72');
+ // Bookshelf on the upper-left wall.
+ rect(left+10,top+10,42,22,'#3b2928');rect(left+13,top+13,36,5,'#b27d55');
+ rect(left+13,top+21,36,5,'#9d6a4c');
+ for(let i=0;i<5;i++)rect(left+15+i*6,top+14,3,5,['#7e9aa0','#d5b879','#9c7182','#6d8a70','#c18b5c'][i]);
+ // Bed, pillow and blanket in the middle.
+ const bx=px-26,by=py-19;
+ rect(bx-5,by-7,62,61,'#251a22');
+ rect(bx,by,52,50,'#72505a');
+ rect(bx+4,by+4,44,42,'#b9a6a0');
+ rect(bx+7,by+7,38,12,'#e5d2bd');
+ rect(bx+5,by+21,42,24,'#526078');
+ rect(bx+5,by+21,42,5,'#768397');
+ rect(bx+2,by+48,48,5,'#d0a17c');
+ // Sleeping keeper's hair/head.
+ rect(px-9,py-10,18,12,'#241b28');rect(px-7,py-8,14,8,'#d9a18d');
+ rect(px-10,py-13,20,6,'#211a28');rect(px-9,py-17,16,6,'#302333');
+ // Bedside table, lamp and wardrobe.
+ rect(left+10,top+CELL*2-18,22,15,'#3e2925');rect(left+13,top+CELL*2-22,16,5,'#a97954');
+ rect(left+19,top+CELL*2-31,5,10,'#d7a85e');
+ rect(left+size-30,top+CELL+8,20,38,'#38292a');rect(left+size-27,top+CELL+11,14,5,'#a17b68');
+ // Wall lantern and warm glow.
+ rect(left+size-22,top+10,5,18,'#8b684a');rect(left+size-29,top+7,19,13,'#f1bd68');
+ ctx.fillStyle='rgba(245,181,92,.13)';ctx.beginPath();ctx.arc(left+size-20,top+17,35,0,Math.PI*2);ctx.fill();
+ // Red moon emblem above the bed.
+ rect(px-15,top+8,30,18,'#7d3542');rect(px-10,top+12,20,10,'#b74e59');
+ pixelText('☾',px,top+21,12,'#f6d5b0');
+ pixelText('安眠核心',px,top+size+13,11,'#f5d7b1');
 }
 function drawBuilding(b){
  const [cx,cy]=at(b.x,b.y);ctx.save();ctx.translate(cx,cy);
@@ -441,14 +501,33 @@ function drawEnemy(e){
  rect(-15,-25,30,4,'#26151b');rect(-15,-25,30*Math.max(0,e.hp/e.max),4,'#c94851');
  ctx.restore();
 }
+
+function drawAmbientGhosts(){
+ const ghost=(x,y,scale,alpha)=>{
+  ctx.save();ctx.globalAlpha=alpha;
+  rect(x-10*scale,y-9*scale,20*scale,23*scale,'#b7c4d2');
+  rect(x-7*scale,y-15*scale,14*scale,10*scale,'#d5d9e2');
+  rect(x-5*scale,y-4*scale,3*scale,4*scale,'#282333');
+  rect(x+3*scale,y-4*scale,3*scale,4*scale,'#282333');
+  rect(x-8*scale,y+11*scale,5*scale,8*scale,'#a5b3c5');
+  rect(x+3*scale,y+11*scale,5*scale,8*scale,'#a5b3c5');
+  ctx.restore();
+ };
+ const t=visualTime;
+ const a1=Math.max(0,Math.sin(t*.22))*.42;
+ const a2=Math.max(0,Math.sin(t*.17+2.1))*.34;
+ ghost(120+Math.sin(t*.35)*45,250+Math.cos(t*.4)*26,.8,a1);
+ ghost(1080+Math.sin(t*.28+1)*40,390+Math.cos(t*.3)*30,.9,a2);
+}
+
 function draw(){
- drawBackdrop();drawGrid();
+ visualTime+=1/60;drawBackdrop();drawGrid();const [corePX,corePY]=at(core.x,core.y);drawCore(corePX,corePY);drawAmbientGhosts();
  buildings.forEach(drawBuilding);
  enemies.forEach(drawEnemy);
  // defensive projectiles
  shots.forEach(s=>{rect(s.x-3,s.y-3,7,7,s.color)});
- // wave gate marks around perimeter
- for(let i=0;i<4;i++){let y=OY+CELL*(1+i*2);rect(OX-13,y,5,18,'#a53d4b');rect(OX+N*CELL+8,y,5,18,'#a53d4b')}
+ // Side entry gates glow when night enemies approach.
+ for(let i=0;i<4;i++){let y=OY+CELL*(1+i*2);rect(OX-25,y,8,22,phase==='night'?'#c44b56':'#75414a');rect(OX+N*CELL+17,y,8,22,phase==='night'?'#c44b56':'#75414a')}
 }
 function updateUI(){
  saveGame();
@@ -580,7 +659,7 @@ function moveAlongPath(e,dt){
  e.x+=dx/d*step;e.y+=dy/d*step;
 }
 function spawn(){
- const side=Math.floor(Math.random()*4),edge=Math.floor(Math.random()*N);let gx=edge,gy=0;
+ const side=Math.random()<.5?1:3,edge=Math.floor(Math.random()*N);let gx=edge,gy=0;
  if(side===1){gx=N-1;gy=edge}else if(side===2){gx=edge;gy=N-1}else if(side===3){gx=0;gy=edge}
  // 若入口格是障礙，沿邊尋找最近可通行格。
  if(!walkable(gx,gy)){let found=false;for(let r=1;r<N&&!found;r++){for(const [x,y] of [[Math.max(0,Math.min(N-1,gx+r)),gy],[Math.max(0,Math.min(N-1,gx-r)),gy],[gx,Math.max(0,Math.min(N-1,gy+r))],[gx,Math.max(0,Math.min(N-1,gy-r))]])if(walkable(x,y)){gx=x;gy=y;found=true;break;}}}
