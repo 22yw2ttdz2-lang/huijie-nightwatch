@@ -72,7 +72,7 @@ const costs={mine:50,gen:65,arrow:75,arc:110},names={mine:'礦場',gen:'發電�
 const core={x:4,y:4};
 function say(s){$('toast').textContent=s;toastTimer=2.5}
 function inUnlocked(x,y){const min=Math.floor((N-unlocked)/2);return x>=min&&x<min+unlocked&&y>=min&&y<min+unlocked}
-function at(x,y){return OX+x*CELL+CELL/2, OY+y*CELL+CELL/2}
+function at(x,y){return [OX+x*CELL+CELL/2, OY+y*CELL+CELL/2]}
 function occupied(x,y){return (x===core.x&&y===core.y)||buildings.some(b=>b.x===x&&b.y===y)}
 function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
 function pixelText(t,x,y,size=14,color='#f4e1c9'){ctx.font=`bold ${size}px system-ui`;ctx.textAlign='center';ctx.fillStyle='#160e14';ctx.fillText(t,x+2,y+2);ctx.fillStyle=color;ctx.fillText(t,x,y)}
@@ -184,7 +184,7 @@ $('tech').onclick=()=>{
  };
 function pointer(ev){
  if(!started||ended)return;
- const r=canvas.getBoundingClientRect(),x=(ev.clientX-r.left)*W/r.width,y=(ev.clientY-r.top)*H/r.height;
+ const r=canvas.getBoundingClientRect();const scale=Math.min(r.width/W,r.height/H);const drawnW=W*scale,drawnH=H*scale;const padX=(r.width-drawnW)/2,padY=(r.height-drawnH)/2;const x=(ev.clientX-r.left-padX)/scale,y=(ev.clientY-r.top-padY)/scale;
  const gx=Math.floor((x-OX)/CELL),gy=Math.floor((y-OY)/CELL);
  if(gx<0||gy<0||gx>=N||gy>=N)return;
  if(!inUnlocked(gx,gy)){say('這塊土地尚未解鎖，請先擴張基地。');return}
