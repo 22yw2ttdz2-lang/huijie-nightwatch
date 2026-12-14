@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#100b12">
-<title>晦界：夜守｜單人正式測試版 1.0</title>
+<title>晦界：夜守｜單人測試版 1.2</title>
 <style>
 :root{--bg:#100b12;--panel:#211720;--line:#62414a;--gold:#f4c66e;--red:#b8434d;--muted:#bba9a5}
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:#f6e9dd;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;touch-action:manipulation}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:#f6e9dd;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:#f8eee5;background:#38252d;border:1px solid #81515a;border-radius:10px;padding:10px 8px;font-weight:700}
 button:active{transform:scale(.98);filter:brightness(1.2)}button.active{border-color:var(--gold);box-shadow:0 0 0 2px #f4c66e55 inset;background:#563b35}
-#app{height:100dvh;max-width:1000px;margin:auto;display:flex;flex-direction:column;background:linear-gradient(#170e17,#100b12)}
+#app{height:100vh;height:100dvh;max-width:1000px;margin:auto;display:flex;flex-direction:column;background:linear-gradient(#170e17,#100b12)}
 header{padding:calc(env(safe-area-inset-top) + 7px) 12px 8px;background:#1b111a;border-bottom:1px solid #55343e}
 .headrow{display:flex;align-items:center;justify-content:space-between;gap:8px}.brand{font-family:serif;font-weight:900;font-size:20px;letter-spacing:3px;color:#f6d5b7;text-shadow:2px 2px #762c39}
 .stats{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.stat{background:#2c2029;border:1px solid #67434c;border-radius:8px;padding:5px 7px;font-size:12px;white-space:nowrap}
@@ -31,10 +31,10 @@ footer{background:#1b111a;border-top:1px solid #55343e;padding:7px 8px calc(7px 
 <body>
 <div id="app">
 <header>
- <div class="headrow"><div class="brand">晦界：夜守 <span style="font:10px system-ui;color:#d7ad79;letter-spacing:1px">V1.0</span></div><div class="stats">
+ <div class="headrow"><div class="brand">晦界：夜守 <span style="font:10px system-ui;color:#d7ad79;letter-spacing:1px">V1.2</span></div><div class="stats">
   <span class="stat">金 <b id="gold">180</b></span><span class="stat">能 <b id="energy">100</b></span><span class="stat">核心 <b id="hp">100</b></span><span class="stat">夜 <b id="wave">0</b></span>
  </div></div>
- <div id="sub">幽暗基地｜單人守夜 · 白晝建設</div>
+ <div id="sub">幽暗基地｜單人守夜 · 地形限制建造 · 昼夜皆可建設</div>
 </header>
 <main>
  <canvas id="game" width="720" height="900"></canvas>
@@ -57,6 +57,7 @@ footer{background:#1b111a;border-top:1px solid #55343e;padding:7px 8px calc(7px 
   <button data-type="gen">發電機<small>金 65</small></button>
   <button data-type="arrow">箭塔<small>金 75</small></button>
   <button data-type="arc">秘晶塔<small>金 110</small></button>
+  <button id="clearTerrain">清除地形<small>依地形計價</small></button>
  </div>
 </footer>
 </div>
@@ -66,14 +67,28 @@ const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');
 const W=720,H=900,N=10,CELL=66,OX=30,OY=145;
 const $=id=>document.getElementById(id);
 let gold=180,energy=100,hp=100,wave=0,phase='day',phaseT=0,spawnT=0,started=false,ended=false;
-let mode='solo',selected='mine',buildings=[],enemies=[],shots=[],selectedBuilding=null,unlocked=6,toastTimer=0;
+let mode='solo',selected='mine',action='build',buildings=[],enemies=[],shots=[],selectedBuilding=null,unlocked=6,toastTimer=0,terrain=[];
 let tech={economy:0,attack:0,core:0};
 const costs={mine:50,gen:65,arrow:75,arc:110},names={mine:'礦場',gen:'發電機',arrow:'箭塔',arc:'秘晶塔'};
 const core={x:4,y:4};
+const terrainInfo={forest:{name:'森林',cost:25,color:'#263c30',mark:'♣'},rock:{name:'岩石',cost:35,color:'#55515a',mark:'◆'},ruin:{name:'廢墟',cost:45,color:'#59404a',mark:'▥'},road:{name:'道路',cost:0,color:'#55413b',mark:'·'},resource:{name:'資源地',cost:0,color:'#51432b',mark:'✦'}};
+function generateTerrain(){
+ terrain=Array.from({length:N},()=>Array(N).fill(null));
+ // 固定安全核心區，外圍隨機生成障礙與少量特殊地塊。
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  if(Math.abs(x-core.x)<=1&&Math.abs(y-core.y)<=1)continue;
+  const r=Math.random();
+  if(r<.09)terrain[y][x]='forest';else if(r<.15)terrain[y][x]='rock';else if(r<.19)terrain[y][x]='ruin';else if(r<.23)terrain[y][x]='road';else if(r<.255)terrain[y][x]='resource';
+ }
+ // 確保起始建造區至少保留可用空格。
+ for(let y=2;y<=7;y++)for(let x=2;x<=7;x++)if(!(x===core.x&&y===core.y)&&Math.random()<.58)terrain[y][x]=null;
+ terrain[core.y][core.x]=null;
+}
 function say(s){$('toast').textContent=s;toastTimer=2.5}
 function inUnlocked(x,y){const min=Math.floor((N-unlocked)/2);return x>=min&&x<min+unlocked&&y>=min&&y<min+unlocked}
 function at(x,y){return [OX+x*CELL+CELL/2, OY+y*CELL+CELL/2]}
 function occupied(x,y){return (x===core.x&&y===core.y)||buildings.some(b=>b.x===x&&b.y===y)}
+function terrainAt(x,y){return terrain[y]?.[x]||null}
 function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
 function pixelText(t,x,y,size=14,color='#f4e1c9'){ctx.font=`bold ${size}px system-ui`;ctx.textAlign='center';ctx.fillStyle='#160e14';ctx.fillText(t,x+2,y+2);ctx.fillStyle=color;ctx.fillText(t,x,y)}
 function drawBackdrop(){
@@ -94,6 +109,16 @@ function drawGrid(){
   rect(px+2,py+2,CELL-6,3,open?'#5d4a4a':'#29232b');
   if(open){rect(px+8,py+17,8,2,'#514348');rect(px+45,py+48,9,2,'#4a3c42')}
   else {rect(px+19,py+21,27,24,'#28212a');pixelText('鎖',px+32,py+39,12,'#8c6970')}
+  const t=terrainAt(x,y);
+  if(open&&t){
+   rect(px+4,py+4,CELL-10,CELL-10,terrainInfo[t].color);
+   if(t==='forest'){rect(px+23,py+28,12,22,'#493b32');rect(px+12,py+17,34,22,'#31563c');rect(px+18,py+10,22,18,'#426b48')}
+   else if(t==='rock'){rect(px+10,py+20,42,28,'#77717a');rect(px+18,py+12,26,19,'#918994');rect(px+20,py+20,8,6,'#b0a6a4')}
+   else if(t==='ruin'){rect(px+10,py+13,10,37,'#9b7770');rect(px+39,py+18,9,32,'#9b7770');rect(px+17,py+36,27,8,'#b08a75')}
+   else if(t==='road'){rect(px+2,py+28,CELL-8,12,'#80604e');rect(px+22,py+8,12,CELL-12,'#80604e')}
+   else if(t==='resource'){rect(px+12,py+14,40,37,'#6c552f');rect(px+19,py+21,10,11,'#e8bd63');rect(px+34,py+33,9,10,'#f2d48b')}
+   pixelText(t==='resource'?'資':t==='road'?'路':terrainInfo[t].mark,px+32,py+60,10,'#f4d6a7');
+  }
   if(x===core.x&&y===core.y)drawCore(px,py);
  }
  // border
@@ -138,21 +163,22 @@ function draw(){
 }
 function updateUI(){
  $('gold').textContent=Math.floor(gold);$('energy').textContent=Math.floor(energy);$('hp').textContent=Math.max(0,Math.ceil(hp));$('wave').textContent=wave;
- $('sub').textContent=`幽暗基地｜${mode==='solo'?'單人守夜':'雙人協力（尚未開放）'} · ${phase==='day'?'白晝建設':'黑夜入侵'}`;
+ $('sub').textContent=`幽暗基地｜${mode==='solo'?'單人守夜':'雙人協力（尚未開放）'} · ${phase==='day'?'白晝':'黑夜入侵'} · 地形限制建造 · 昼夜皆可建設`;
 }
-function choose(t){selected=t;document.querySelectorAll('[data-type]').forEach(b=>b.classList.toggle('active',b.dataset.type===t));say(`已選擇${names[t]}，消耗 ${costs[t]} 金幣。`)}
+function choose(t){selected=t;action='build';document.querySelectorAll('[data-type]').forEach(b=>b.classList.toggle('active',b.dataset.type===t));$('clearTerrain').classList.remove('active');say(`已選擇${names[t]}，消耗 ${costs[t]} 金幣。`)}
+$('clearTerrain').onclick=()=>{action='clear';document.querySelectorAll('[data-type]').forEach(b=>b.classList.remove('active'));$('clearTerrain').classList.add('active');say('清除模式：點選森林、岩石或廢墟開闢建造空間。道路與資源地不能清除。')};
 document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>choose(b.dataset.type));
 $('solo').onclick=()=>{mode='solo';$('solo').classList.add('active');$('coop').classList.remove('active');$('modeInfo').textContent='單人正式玩法：收集資源、擴張土地、升級防線，盡可能守住核心。'};
 $('coop').onclick=()=>say('雙人協力將在單人版本完成後推出。');
 function resetGame(){
  mode='solo';$('solo').classList.add('active');$('coop').classList.remove('active');
- gold=180;energy=100;hp=100;wave=0;phase='day';phaseT=0;spawnT=0;
+ gold=180;energy=100;hp=100;wave=0;phase='day';phaseT=0;spawnT=0;generateTerrain();
  started=true;ended=false;buildings=[];enemies=[];shots=[];selectedBuilding=null;unlocked=6;
- tech={economy:0,attack:0,core:0};selected='mine';
+ tech={economy:0,attack:0,core:0};selected='mine';action='build';$('clearTerrain').classList.remove('active');
  document.querySelectorAll('[data-type]').forEach(b=>b.classList.toggle('active',b.dataset.type==='mine'));
  $('overlay').style.display='none';$('overlay').querySelector('h2').textContent='晦界：夜守';
  $('start').textContent='進入基地';$('modeInfo').textContent='單人正式玩法：收集資源、擴張土地、升級防線，盡可能守住核心。';
- updateUI();say('新的守夜開始！先建造礦場累積金幣。');
+ updateUI();say('新的守夜開始！森林、岩石與廢墟會阻擋建造；清除後可開闢空間。資源地上的礦場產出更高。');
 }
 $('start').onclick=()=>resetGame();
 $('expand').onclick=()=>{
@@ -191,14 +217,25 @@ function pointer(ev){
  const b=buildings.find(v=>v.x===gx&&v.y===gy);
  if(b){selectedBuilding=b;say(`${names[b.type]} Lv.${b.level}｜按升級強化。`);return}
  selectedBuilding=null;
+ const t=terrainAt(gx,gy);
+ if(action==='clear'){
+  if(!t){say('這格沒有可清除的地形。');return}
+  if(t==='road'||t==='resource'){say(t==='road'?'道路不可清除，怪物會沿道路快速通行。':'資源地不可清除，請保留作為特殊建築位置。');return}
+  const c=terrainInfo[t].cost;if(gold<c){say(`清除${terrainInfo[t].name}需要 ${c} 金幣。`);return}
+  gold-=c;terrain[gy][gx]=null;updateUI();say(`${terrainInfo[t].name}已清除，現在可以建造。`);return;
+ }
+ if(t){if(t==='resource'){if(selected!=='mine'&&selected!=='gen'){say('資源地只允許建造礦場或發電機。');return}}else if(t==='road'){say('道路是怪物快速通道，不能建造。');return}else{say(`${terrainInfo[t].name}阻擋建造，請切換「清除地形」。`);return}}
  if(occupied(gx,gy)){say('核心位置不可建造。');return}
- if(phase!=='day'){say('黑夜期間無法建造，先守住這一波。');return}
  if(gold<costs[selected]){say('金幣不足，先等待礦場產出。');return}
  gold-=costs[selected];
  buildings.push({x:gx,y:gy,type:selected,level:1,cool:0,rate:selected==='arrow'?0.9:1.25,damage:selected==='arrow'?10:selected==='arc'?18:0,range:selected==='arrow'?180:selected==='arc'?205:0});
  updateUI();say(`${names[selected]}建造完成。`);
 }
 canvas.addEventListener('pointerdown',pointer);
+// iOS 防止雙擊／雙指手勢造成頁面意外縮放；保留單指遊戲操作。
+for(const type of ['gesturestart','gesturechange','gestureend']){document.addEventListener(type,e=>e.preventDefault(),{passive:false});}
+document.addEventListener('touchmove',e=>{if(e.touches && e.touches.length>1)e.preventDefault();},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 function spawn(){
  const side=Math.floor(Math.random()*4);let x,y;
  if(side===0){x=OX+Math.random()*N*CELL;y=OY-15}
@@ -212,7 +249,7 @@ function tick(dt){
  if(!started||ended)return;
  phaseT+=dt;
  if(phase==='day'){
-  gold+=dt*(1+buildings.filter(b=>b.type==='mine').length*1.5*(1+tech.economy*.35));
+  gold+=dt*(1+buildings.filter(b=>b.type==='mine').reduce((sum,b)=>sum+(terrainAt(b.x,b.y)==='resource'?2.25:1.5),0)*(1+tech.economy*.35));
   energy=Math.min(200,energy+dt*(.6+buildings.filter(b=>b.type==='gen').length*1.1));
   if(phaseT>=20){phase='night';phaseT=0;wave++;spawnT=0;say(`第 ${wave} 夜來襲！守住核心。`)}
  }else{
