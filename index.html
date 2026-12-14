@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#100b12">
-<title>晦界：夜守｜V3.0.1 可玩戰場</title>
+<title>晦界：夜守｜V3.1 三向攻城可玩原型</title>
 <style>
 :root{--bg:#100b12;--panel:#211720;--line:#76505a;--gold:#f3c56e;--red:#c44b58;--cream:#f7e8d6}
 *{box-sizing:border-box}
@@ -71,13 +71,13 @@ h1{font:900 clamp(24px,4vw,38px) serif;color:#f6d28e;letter-spacing:4px;margin:3
 <body>
 <div id="app">
 <header>
- <div class="brand">晦界：夜守 <small style="font:10px system-ui;color:#d7ad79">V3.0.1</small></div>
+ <div class="brand">晦界：夜守 <small style="font:10px system-ui;color:#d7ad79">V3.1</small></div>
  <div id="status">
   <span class="stat">金 <b id="gold">180</b></span>
   <span class="stat">能 <b id="energy">100</b></span>
   <span class="stat">核心 <b id="hp">100</b></span>
   <span class="stat">第 <b id="wave">0</b> 夜</span>
-  <span class="stat" id="phase">整備</span>
+  <span class="stat" id="phase">整備</span><span class="stat">門 <b id="gateHp">800</b></span>
  </div>
 </header>
 <section id="stage">
@@ -95,7 +95,7 @@ h1{font:900 clamp(24px,4vw,38px) serif;color:#f6d28e;letter-spacing:4px;margin:3
  <button class="build" data-build="wall">▤ 城牆<small>金 35</small></button>
  <div id="tools">
   <button id="clear">清除地形</button>
-  <button id="upgrade">升級</button>
+  <button id="upgrade">升級</button><button id="repair">修復</button>
   <button id="pause">暫停</button>
   <button id="helpBtn">說明</button>
  </div>
@@ -112,7 +112,7 @@ h1{font:900 clamp(24px,4vw,38px) serif;color:#f6d28e;letter-spacing:4px;margin:3
    <button data-map="ruins">古堡遺跡<br><small>廢墟與道路</small></button>
   </div>
   <button id="start">起身，開始守夜</button>
-  <p>單人守夜｜10×10 基地｜每五夜首領來襲｜自動本機存檔</p>
+  <p>單人守夜｜三方向怪物生成｜單一主城門｜建築可破壞修復｜自動存檔</p>
  </div>
 </div>
 <div id="rotate">請將手機橫向遊玩<span>《晦界：夜守》使用橫向戰場配置</span></div>
@@ -120,7 +120,7 @@ h1{font:900 clamp(24px,4vw,38px) serif;color:#f6d28e;letter-spacing:4px;margin:3
  <div class="panel">
   <h1 style="font-size:25px">守夜手冊</h1>
   <p><b>白天：</b>20 秒整備時間。建造礦場、發電機與防禦塔，清除阻擋地形。</p>
-  <p><b>夜晚：</b>24 秒怪物入侵。怪物從左右入口進攻，沿可通行道路尋找中央床鋪。</p>
+  <p><b>夜晚：</b>24 秒怪物入侵。怪物從上方、左側、右側外圍生成；左右怪物沿外圍與上方空地尋路，最終攻擊床鋪。只有上方一座主城門。</p>
   <p><b>建築：</b>礦場全天候產金；發電機補充能源；防禦塔自動攻擊；陷阱減速；治療站修復核心。</p>
   <p><b>操作：</b>選擇下方建築，再點基地格子。點已建築物可選取，按升級強化。清除地形按鈕可移除森林、岩石、廢墟。</p>
   <p><b>勝利條件：</b>守住核心。每五夜出現首領。核心生命歸零則遊戲結束。</p>
@@ -138,22 +138,26 @@ const LABEL={mine:'礦場',gen:'發電機',arrow:'箭塔',flame:'火焰塔',crys
 let gold=180,energy=100,hp=100,wave=0,phase='day',phaseT=0,spawnT=0,selected='mine',clearMode=false,paused=false,ended=false,started=false;
 let mapType='forest',mapVariant=1,terrain=[],buildings=[],enemies=[],projectiles=[],particles=[],selectedBuilding=null;
 let last=0,toastTime=0,gameTime=0,saveTime=0,spawnSide=0,spawnCount=0;
-const core={x:4,y:4,w:2,h:2};
-const SAVE='huijie_nightwatch_v30';
+const core={x:4,y:7,w:1,h:1};
+const room={x:4,y:6,w:2,h:2};
+const gate={x:4,y:1,w:2,h:1,hp:800,max:800};
+const SAVE='huijie_nightwatch_v31';
 const rand=(a,b)=>Math.random()*(b-a)+a;
 function say(s){$('toast').textContent=s;toastTime=3.0}
 function cellCenter(x,y){return [OX+x*C+C/2,OY+y*C+C/2]}
 function terrainAt(x,y){return terrain[y]?.[x]||null}
 function isCore(x,y){return x>=core.x&&x<core.x+core.w&&y>=core.y&&y<core.y+core.h}
 function buildingAt(x,y){return buildings.find(b=>b.x===x&&b.y===y)}
+function inRoom(x,y){return x>=room.x&&x<room.x+room.w&&y>=room.y&&y<room.y+room.h}
+function isGate(x,y){return x>=gate.x&&x<gate.x+gate.w&&y===gate.y}
+function isNorthWall(x,y){return y===1&&!isGate(x,y)}
 function walkable(x,y,goal=false){
  if(x<0||y<0||x>=N||y>=N)return false;
  if(goal&&isCore(x,y))return true;
- if(isCore(x,y))return false;
- const t=terrainAt(x,y);
- if(['forest','rock','ruin'].includes(t))return false;
- const b=buildingAt(x,y);
- if(b&&b.type!=='slow')return false;
+ if(isCore(x,y)||inRoom(x,y)||isNorthWall(x,y))return false;
+ const t=terrainAt(x,y);if(['forest','rock','ruin'].includes(t))return false;
+ const b=buildingAt(x,y);if(b&&b.type!=='slow')return false;
+ if(isGate(x,y)&&gate.hp>0)return false;
  return true;
 }
 function generateMap(){
@@ -171,33 +175,37 @@ function generateMap(){
   }
  }
  // guaranteed horizontal and vertical access lanes
- for(let x=0;x<N;x++){if(!isCore(x,4)&&!isCore(x,5))terrain[4][x]='road';}
- for(let y=0;y<N;y++){if(!isCore(4,y)&&!isCore(5,y)){terrain[y][4]='road';terrain[y][5]='road';}}
+ for(let x=0;x<N;x++)terrain[2][x]='road';
+ for(let y=0;y<7;y++){terrain[y][4]='road';terrain[y][5]='road';}
+ // wide, obstacle-light approach courtyard above the single main gate
+ for(let y=0;y<3;y++)for(let x=1;x<9;x++)if(Math.random()<.72)terrain[y][x]=null;
+ for(let y=0;y<6;y++){terrain[y][0]='road';terrain[y][N-1]='road';}
+ for(let y=5;y<=8;y++)for(let x=3;x<=6;x++)if(!isCore(x,y))terrain[y][x]=null;
  for(let y=2;y<=7;y++)for(let x=2;x<=7;x++)if(!isCore(x,y)&&Math.random()<.55)terrain[y][x]=null;
  // fixed resource pockets
  [[1,1],[8,1],[1,8],[8,8]].forEach(([x,y])=>terrain[y][x]='resource');
 }
 function reset(){
  gold=180;energy=100;hp=100;wave=0;phase='day';phaseT=0;spawnT=0;selected='mine';clearMode=false;paused=false;ended=false;started=true;
- buildings=[];enemies=[];projectiles=[];particles=[];selectedBuilding=null;spawnCount=0;generateMap();
+ buildings=[];enemies=[];projectiles=[];particles=[];selectedBuilding=null;spawnCount=0;gate.hp=gate.max;generateMap();
  document.body.classList.add('started');$('overlay').style.display='none';
  document.querySelectorAll('[data-build]').forEach(b=>b.classList.toggle('active',b.dataset.build==='mine'));
  $('clear').classList.remove('active');say('守夜開始。先建造礦場與發電機，再準備防線。');updateUI();save();
 }
 function updateUI(){
  $('gold').textContent=Math.floor(gold);$('energy').textContent=Math.floor(energy);$('hp').textContent=Math.max(0,Math.ceil(hp));$('wave').textContent=wave;
- $('phase').textContent=paused?'暫停':phase==='day'?'白晝整備':`夜間 ${Math.max(0,24-phaseT).toFixed(0)}秒`;
+ $('phase').textContent=paused?'暫停':phase==='day'?'白晝整備':`夜間 ${Math.max(0,24-phaseT).toFixed(0)}秒`;if($('gateHp'))$('gateHp').textContent=Math.ceil(gate.hp);
 }
 function save(){
  if(!started||ended)return;
- const d={gold,energy,hp,wave,phase,phaseT,spawnT,mapType,mapVariant,terrain,buildings,enemies,projectiles,selected};
+ const d={gold,energy,hp,wave,phase,phaseT,spawnT,mapType,mapVariant,terrain,buildings,enemies,projectiles,selected,gateHp:gate.hp};
  try{localStorage.setItem(SAVE,JSON.stringify(d))}catch(e){}
 }
 function load(){
  try{
   const d=JSON.parse(localStorage.getItem(SAVE)||'null');if(!d||!d.terrain)return false;
   Object.assign({},{});
-  gold=d.gold;energy=d.energy;hp=d.hp;wave=d.wave;phase=d.phase;phaseT=d.phaseT;spawnT=d.spawnT;mapType=d.mapType;mapVariant=d.mapVariant;terrain=d.terrain;buildings=d.buildings||[];enemies=d.enemies||[];projectiles=[];selected=d.selected||'mine';started=true;
+  gold=d.gold;energy=d.energy;hp=d.hp;wave=d.wave;phase=d.phase;phaseT=d.phaseT;spawnT=d.spawnT;mapType=d.mapType;mapVariant=d.mapVariant;terrain=d.terrain;buildings=d.buildings||[];enemies=d.enemies||[];projectiles=[];selected=d.selected||'mine';gate.hp=d.gateHp??gate.max;started=true;
   $('overlay').style.display='none';document.body.classList.add('started');say('已恢復上次的守夜進度。');updateUI();return true;
  }catch(e){return false}
 }
@@ -209,22 +217,29 @@ function drawBg(t){
  for(let i=0;i<18;i++){let x=35+i*16,h=25+(i*29%80);ctx.fillStyle='#211923';ctx.fillRect(x,190-h,12,h)}
  for(let x=40;x<330;x+=23){ctx.fillStyle='#30222b';ctx.fillRect(x,170,5,100);ctx.fillRect(x-5,164,15,7)}
  for(let x=870;x<1160;x+=23){ctx.fillStyle='#30222b';ctx.fillRect(x,170,5,100);ctx.fillRect(x-5,164,15,7)}
- // side lanes
- ctx.fillStyle='#201821';ctx.fillRect(0,290,OX-16,95);ctx.fillRect(OX+N*C+16,290,W-(OX+N*C+16),95);
- for(let i=0;i<9;i++){let y=300+i*9;ctx.fillStyle=i%2?'#49333a':'#392831';ctx.fillRect(0,y,OX-16,2);ctx.fillRect(OX+N*C+16,y,W-(OX+N*C+16),2)}
+ // broad outer courtyard above the single main gate; side walls remain closed
+ ctx.fillStyle='#211a25';ctx.fillRect(0,0,W,OY+8);
+ for(let y=12;y<OY+5;y+=18){ctx.fillStyle='#302632';ctx.fillRect(0,y,W,2)}
+ // outer side terrain is open ground, not side gates
+ ctx.fillStyle='#27202a';ctx.fillRect(0,190,OX-18,420);ctx.fillRect(OX+N*C+18,190,W-(OX+N*C+18),420);
  // lamps
  for(const [x,y] of [[285,100],[915,100],[285,575],[915,575]]){ctx.fillStyle='#b58b55';ctx.fillRect(x-3,y,6,28);ctx.fillStyle='#f2c56e';ctx.fillRect(x-10,y-9,20,18);ctx.fillStyle='#f2c56e22';ctx.beginPath();ctx.arc(x,y,31,0,Math.PI*2);ctx.fill()}
  // fortress walls
  const bx=OX-17,by=OY-17,bw=N*C+34,bh=N*C+34;
  ctx.fillStyle='#211a25';ctx.fillRect(bx,by,bw,bh);
  ctx.strokeStyle='#92706a';ctx.lineWidth=10;ctx.strokeRect(bx,by,bw,bh);
+ // continuous north curtain wall with one central main gate
+ ctx.fillStyle='#77616a';ctx.fillRect(OX,by-5,gate.x*C,10);ctx.fillRect(OX+(gate.x+gate.w)*C,by-5,(N-gate.x-gate.w)*C,10);ctx.fillStyle='#b39a91';for(let wx=0;wx<gate.x;wx++)ctx.fillRect(OX+wx*C+5,by-9,22,6);for(let wx=gate.x+gate.w;wx<N;wx++)ctx.fillRect(OX+wx*C+5,by-9,22,6);
+ // single reinforced main gate at the north wall
+ ctx.fillStyle='#211821';ctx.fillRect(OX+gate.x*C-5,by-8,gate.w*C+10,24);ctx.fillStyle='#704532';ctx.fillRect(OX+gate.x*C+4,by-8,gate.w*C-8,24);ctx.fillStyle='#bd8a55';ctx.fillRect(OX+gate.x*C+10,by-5,gate.w*C-20,4);ctx.fillStyle='#3b2526';ctx.fillRect(OX+gate.x*C+12,by,gate.w*C-24,14);
+ ctx.fillStyle='#f1d6b0';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('主城門 '+Math.ceil(gate.hp)+'/'+gate.max,OX+(gate.x+1)*C,by-13);ctx.fillStyle='#291a20';ctx.fillRect(OX+gate.x*C+5,by-28,gate.w*C-10,5);ctx.fillStyle='#6ed06f';ctx.fillRect(OX+gate.x*C+5,by-28,(gate.w*C-10)*Math.max(0,gate.hp/gate.max),5);
  ctx.strokeStyle='#48323a';ctx.lineWidth=3;ctx.strokeRect(bx+7,by+7,bw-14,bh-14);
- ctx.fillStyle='#b54a55';ctx.fillRect(OX-20,by+bh/2-12,7,24);ctx.fillRect(OX+N*C+13,by+bh/2-12,7,24);
+ 
  // labels
  ctx.font='bold 15px system-ui';ctx.fillStyle='#f2cf91';ctx.textAlign='left';ctx.fillText('生存目標',25,285);
  ctx.font='12px system-ui';ctx.fillStyle='#d9c6be';['守住中央床鋪','建設防線・收集資源','道路可加速怪物','每五夜首領來襲'].forEach((s,i)=>ctx.fillText(s,25,310+i*21));
  ctx.textAlign='right';ctx.font='bold 15px system-ui';ctx.fillStyle='#f2cf91';ctx.fillText('夜間警戒',1175,285);
- ctx.font='12px system-ui';ctx.fillStyle='#d9c6be';['怪物從兩側入侵','防禦塔自動攻擊','能源不足會停火','核心歸零即失守'].forEach((s,i)=>ctx.fillText(s,1175,310+i*21));
+ ctx.font='12px system-ui';ctx.fillStyle='#d9c6be';['怪物從三方向入侵','防禦塔自動攻擊','能源不足會停火','核心歸零即失守'].forEach((s,i)=>ctx.fillText(s,1175,310+i*21));
  // fog
  ctx.fillStyle=`rgba(131,61,77,${.04+Math.sin(t*1.2)*.02})`;ctx.fillRect(0,0,W,H);
 }
@@ -246,8 +261,10 @@ function drawTerrain(){
   }
   ctx.strokeStyle='#201a22';ctx.lineWidth=1;ctx.strokeRect(px,py,C-2,C-2);
  }
- // center bedroom core spans 2x2 tiles
- const x=OX+core.x*C,y=OY+core.y*C,w=core.w*C-2,h=core.h*C-2;
+ // subtle buildable tile markers, leaving the room and main gate approach clear
+ for(let yy=0;yy<N;yy++)for(let xx=0;xx<N;xx++){if(isCore(xx,yy)||inRoom(xx,yy)||isGate(xx,yy)||isNorthWall(xx,yy))continue;const tt=terrainAt(xx,yy);if(!['forest','rock','ruin'].includes(tt)&&!buildingAt(xx,yy)){const px=OX+xx*C,py=OY+yy*C;ctx.strokeStyle='#78965b55';ctx.lineWidth=1;ctx.strokeRect(px+5,py+5,C-12,C-12);ctx.fillStyle='#9ab47a55';ctx.font='16px system-ui';ctx.textAlign='center';ctx.fillText('+',px+C/2,py+C/2+5)}}
+ // compact 2x2 visual bedroom; only the 1x1 bed tile is the logical core
+ const x=OX+room.x*C,y=OY+room.y*C,w=room.w*C-2,h=room.h*C-2;
  ctx.fillStyle='#211923';ctx.fillRect(x-5,y-5,w+10,h+10);ctx.strokeStyle='#b18a76';ctx.lineWidth=5;ctx.strokeRect(x-3,y-3,w+6,h+6);
  ctx.fillStyle='#40303a';ctx.fillRect(x+4,y+4,w-8,h-8);
  // bedside furniture, headboard, bed and sleeping hero
@@ -277,6 +294,7 @@ function drawBuilding(b,t){
  if(b.type==='heal'){ctx.fillStyle='#fff0e5';ctx.fillRect(-3,-11,6,20);ctx.fillRect(-10,-4,20,6)}
  if(b.type==='wall'){ctx.fillStyle='#c5a2a0';ctx.fillRect(-13,-12,26,7);ctx.fillRect(-13,3,26,7)}
  ctx.fillStyle='#fff1d9';ctx.font='9px system-ui';ctx.textAlign='center';ctx.fillText('Lv.'+b.level,0,27);
+ if((b.hp??b.maxHp)<(b.maxHp??999)){ctx.fillStyle='#20131a';ctx.fillRect(-15,-25,30,3);ctx.fillStyle='#d85a5a';ctx.fillRect(-15,-25,30*Math.max(0,(b.hp??0)/(b.maxHp??1)),3)}
  if(selectedBuilding===b){ctx.strokeStyle='#ffe08b';ctx.lineWidth=2;ctx.strokeRect(-19,-20,38,43)}
  ctx.restore();
 }
@@ -293,8 +311,8 @@ function drawEnemy(e){
 function draw(){
  const t=gameTime;drawBg(t);drawTerrain();
  buildings.forEach(b=>drawBuilding(b,t));
- // incoming lane arrows
- for(const x of [50,1150]){ctx.fillStyle='#c64a57';ctx.font='bold 25px system-ui';ctx.textAlign='center';ctx.fillText(x<100?'»':'«',x,345)}
+ // directional indicators: top approach plus side spawn markers (no side entrances)
+ ctx.fillStyle='#c64a57';ctx.font='bold 25px system-ui';ctx.textAlign='center';ctx.fillText('▼',OX+N*C/2,OY+12);ctx.fillText('↗',40,235);ctx.fillText('↖',1160,235);
  enemies.forEach(drawEnemy);
  projectiles.forEach(p=>{ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r||4,0,Math.PI*2);ctx.fill()});
  particles.forEach(p=>{ctx.fillStyle=p.color;ctx.globalAlpha=Math.max(0,p.life);ctx.fillRect(p.x,p.y,3,3);ctx.globalAlpha=1});
@@ -306,6 +324,10 @@ function selectBuild(type){
 }
 document.querySelectorAll('[data-build]').forEach(b=>b.addEventListener('click',()=>selectBuild(b.dataset.build)));
 $('clear').onclick=()=>{clearMode=!clearMode;selectedBuilding=null;$('clear').classList.toggle('active',clearMode);say(clearMode?'清除模式：點森林、岩石或廢墟移除。':'已離開清除模式。')};
+$('repair').onclick=()=>{
+ if(selectedBuilding){const b=selectedBuilding;if(b.hp>=b.maxHp){say('這座建築不需要修復。');return}const cost=Math.max(5,Math.ceil((b.maxHp-b.hp)*.12));if(gold<cost){say('金幣不足，修復需要 '+cost+' 金。');return}gold-=cost;b.hp=Math.min(b.maxHp,b.hp+Math.max(40,Math.ceil(b.maxHp*.35)));updateUI();say(LABEL[b.type]+'已修復。');return}
+ const cost=Math.max(10,Math.ceil((gate.max-gate.hp)*.08));if(gate.hp>=gate.max){say('主城門目前完好。');return}if(gold<cost){say('金幣不足，城門修復需要 '+cost+' 金。');return}gold-=cost;gate.hp=Math.min(gate.max,gate.hp+240);updateUI();say('主城門已修復。');
+};
 $('upgrade').onclick=()=>{
  if(!selectedBuilding){say('先點選一座建築，再按升級。');return}
  const cost=selectedBuilding.level*55;
@@ -324,8 +346,10 @@ function handlePointer(ev){
  const x=(ev.clientX-r.left)*sx,y=(ev.clientY-r.top)*sy;
  const gx=Math.floor((x-OX)/C),gy=Math.floor((y-OY)/C);
  if(gx<0||gy<0||gx>=N||gy>=N)return;
+ if(isNorthWall(gx,gy)){say('主城堡北側城牆不可建造或拆除。');return}
+ if(isGate(gx,gy)){selectedBuilding=null;say('主城門 '+Math.ceil(gate.hp)+' / '+gate.max+' HP。可按修復。');return}
  const b=buildingAt(gx,gy);
- if(b){selectedBuilding=b;say(LABEL[b.type]+' Lv.'+b.level+'，可升級。');return}
+ if(b){selectedBuilding=b;say(LABEL[b.type]+' Lv.'+b.level+'｜耐久 '+Math.ceil(b.hp??b.maxHp)+' / '+(b.maxHp??'—')+'。可升級或修復。');return}
  selectedBuilding=null;
  const t=terrainAt(gx,gy);
  if(clearMode){
@@ -334,39 +358,31 @@ function handlePointer(ev){
   if(gold<price){say('金幣不足，清除需要 '+price+' 金。');return}
   gold-=price;terrain[gy][gx]=null;updateUI();say('地形已清除，可以建造。');return;
  }
- if(isCore(gx,gy)){say('中央床鋪是基地核心，不可覆蓋。');return}
+ if(isCore(gx,gy)||inRoom(gx,gy)){say('中央臥室與床鋪核心不可覆蓋。');return}if(isGate(gx,gy)){say('主城門為固定設施，不可建造或拆除。');return}
  if(['forest','rock','ruin'].includes(t)){say('地形阻擋建造，請先使用清除地形。');return}
  if(t==='resource'&&!['mine','gen'].includes(selected)){say('資源地只允許建造礦場或發電機。');return}
  if(buildings.some(v=>v.x===gx&&v.y===gy)){say('此格已有建築。');return}
  if(gold<COST[selected]){say('金幣不足。');return}
- gold-=COST[selected];buildings.push({x:gx,y:gy,type:selected,level:1,cool:rand(0,.3),damage:{arrow:12,flame:9,crystal:22}[selected]||0,range:{arrow:170,flame:105,crystal:205}[selected]||0});
+ gold-=COST[selected];buildings.push({x:gx,y:gy,type:selected,level:1,hp:{mine:180,gen:220,arrow:200,flame:240,crystal:200,slow:100,heal:180,wall:500}[selected]||180,maxHp:{mine:180,gen:220,arrow:200,flame:240,crystal:200,slow:100,heal:180,wall:500}[selected]||180,cool:rand(0,.3),damage:{arrow:12,flame:9,crystal:22}[selected]||0,range:{arrow:170,flame:105,crystal:205}[selected]||0});
  updateUI();say(LABEL[selected]+'建造完成。');
 }
 canvas.addEventListener('pointerdown',handlePointer);
 function findPath(sx,sy){
- const start={x:sx,y:sy},dist=Array.from({length:N},()=>Array(N).fill(Infinity)),prev=Array.from({length:N},()=>Array(N).fill(null)),used=Array.from({length:N},()=>Array(N).fill(false));
- dist[sy][sx]=0;const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
- for(let i=0;i<N*N;i++){
-  let bx=-1,by=-1,best=Infinity;
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!used[y][x]&&dist[y][x]<best){best=dist[y][x];bx=x;by=y}
-  if(bx<0)break;
-  used[by][bx]=true;
-  if(isCore(bx,by))break;
-  for(const [dx,dy] of dirs){const nx=bx+dx,ny=by+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;if(!isCore(nx,ny)&&!walkable(nx,ny))continue;
-   const cost=terrainAt(nx,ny)==='road'?.65:1;
-   if(best+cost<dist[ny][nx]){dist[ny][nx]=best+cost;prev[ny][nx]=[bx,by]}
-  }
+ const dist=Array.from({length:N},()=>Array(N).fill(Infinity)),prev=Array.from({length:N},()=>Array(N).fill(null)),used=Array.from({length:N},()=>Array(N).fill(false));dist[sy][sx]=0;const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+ for(let i=0;i<N*N;i++){let bx=-1,by=-1,best=Infinity;for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!used[y][x]&&dist[y][x]<best){best=dist[y][x];bx=x;by=y}if(bx<0)break;used[by][bx]=true;if(isCore(bx,by))break;
+  for(const [dx,dy] of dirs){const nx=bx+dx,ny=by+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;if((inRoom(nx,ny)&&!isCore(nx,ny))||isNorthWall(nx,ny))continue;const terr=terrainAt(nx,ny);if(['forest','rock','ruin'].includes(terr))continue;let cost=terr==='road'?.65:1;const b=buildingAt(nx,ny);if(b&&b.type!=='slow')cost+=Math.max(.5,(b.hp||180)/55);if(isGate(nx,ny)&&gate.hp>0)cost+=gate.hp/90;if(best+cost<dist[ny][nx]){dist[ny][nx]=best+cost;prev[ny][nx]=[bx,by]}}
  }
- let target=null,best=Infinity;for(let y=core.y;y<core.y+2;y++)for(let x=core.x;x<core.x+2;x++)if(dist[y][x]<best){best=dist[y][x];target=[x,y]}
- if(!target||!Number.isFinite(best))return [];
- const path=[];let p=target;while(p){path.push({x:p[0],y:p[1]});p=prev[p[1]][p[0]]}return path.reverse();
+ let target=null,best=Infinity;for(let y=core.y;y<core.y+1;y++)for(let x=core.x;x<core.x+1;x++)if(dist[y][x]<best){best=dist[y][x];target=[x,y]}if(!target||!Number.isFinite(best))return[];const path=[];let p=target;while(p){path.push({x:p[0],y:p[1]});p=prev[p[1]][p[0]]}return path.reverse();
 }
 function spawn(){
- const fromLeft=spawnCount%2===0;spawnCount++;
- const edgeY=3+Math.floor(Math.random()*4),gx=fromLeft?0:N-1,gy=edgeY;
- const [x,y]=cellCenter(gx,gy),boss=wave>0&&wave%5===0&&spawnCount%6===0,fast=!boss&&Math.random()<.22;
+ spawnCount++;
+ const side=spawnCount%3;let gx,gy;
+ if(side===0){gx=4+Math.floor(Math.random()*2);gy=0;}
+ else if(side===1){gx=0;gy=2+Math.floor(Math.random()*4);}
+ else{gx=N-1;gy=2+Math.floor(Math.random()*4);}
+ const [x,y]=cellCenter(gx,gy),boss=wave>0&&wave%5===0&&spawnCount%7===0,fast=!boss&&Math.random()<.22;
  const max=boss?420+wave*30:fast?48+wave*5:75+wave*7;
- const e={x,y,hp:max,max,speed:boss?21:fast?53:34+wave*.6,damage:boss?28:fast?7:10,boss,fast,path:[],idx:0,repath:0,slow:0,attackCd:0};
+ const e={x,y,hp:max,max,speed:boss?21:fast?53:34+wave*.6,damage:boss?28:fast?7:10,boss,fast,path:[],idx:0,repath:0,slow:0,attackCd:0,spawnSide:side};
  e.path=pathFromEnemy(e);enemies.push(e);
 }
 function pathFromEnemy(e){
@@ -416,15 +432,10 @@ function tick(dt){
   e.slow=trapped?0.25:Math.max(0,(e.slow||0)-dt);
   e.repath-=dt;if(e.repath<=0){e.path=pathFromEnemy(e);e.repath=1.2}
   if(e.slow>0)e.slow=Math.max(0,e.slow-dt);
-  const node=e.path[e.idx];
-  if(!node){damageCore(e);continue}
-  const [tx,ty]=cellCenter(node.x,node.y),dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy);
-  if(d<3){e.idx++;if(isCore(node.x,node.y)){damageCore(e);continue}}
-  else{
-   const road=terrainAt(node.x,node.y)==='road'?1.35:1;
-   const speed=e.speed*road*(e.slow>0?.48:1);
-   const step=Math.min(d,speed*dt);e.x+=dx/d*step;e.y+=dy/d*step;
-  }
+  const node=e.path[e.idx];if(!node){damageCore(e);continue}
+  const obstacle=buildingAt(node.x,node.y);const atGate=isGate(node.x,node.y)&&gate.hp>0;
+  if(obstacle&&obstacle.type!=='slow'||atGate){e.attackCd-=dt;if(e.attackCd<=0){const hit=e.boss?34:e.fast?7:12;if(atGate){gate.hp=Math.max(0,gate.hp-hit);particles.push({x:OX+(gate.x+1)*C,y:OY+gate.y*C,color:'#ff9a55',life:.35})}else{obstacle.hp=Math.max(0,(obstacle.hp??180)-hit);particles.push({x:OX+obstacle.x*C+C/2,y:OY+obstacle.y*C+C/2,color:'#d66a58',life:.35});if(obstacle.hp<=0){buildings=buildings.filter(b=>b!==obstacle);say(LABEL[obstacle.type]+'遭到摧毀！')}}e.attackCd=.8;}
+  }else{const [tx,ty]=cellCenter(node.x,node.y),dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy);if(d<4){e.idx++;if(isCore(node.x,node.y)){damageCore(e);continue}}else{const road=terrainAt(node.x,node.y)==='road'?1.35:1;const speed=e.speed*road*(e.slow>0?.48:1);const step=Math.min(d,speed*dt);e.x+=dx/d*step;e.y+=dy/d*step}}
   if(e.hp<=0)e.dead=true;
  }
  enemies=enemies.filter(e=>!e.dead);
