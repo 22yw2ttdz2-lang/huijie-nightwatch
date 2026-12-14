@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#100b12">
-<title>晦界：夜守｜單人測試版 1.4</title>
+<title>晦界：夜守｜單人測試版 1.4.1</title>
 <style>
 :root{--bg:#100b12;--panel:#211720;--line:#62414a;--gold:#f4c66e;--red:#b8434d;--muted:#bba9a5}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:#f6e9dd;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -31,7 +31,7 @@ footer{background:#1b111a;border-top:1px solid #55343e;padding:7px 8px calc(7px 
 <body>
 <div id="app">
 <header>
- <div class="headrow"><div class="brand">晦界：夜守 <span style="font:10px system-ui;color:#d7ad79;letter-spacing:1px">V1.4</span></div><div class="stats">
+ <div class="headrow"><div class="brand">晦界：夜守 <span style="font:10px system-ui;color:#d7ad79;letter-spacing:1px">V1.4.1</span></div><div class="stats">
   <span class="stat">金 <b id="gold">180</b></span><span class="stat">能 <b id="energy">100</b></span><span class="stat">核心 <b id="hp">100</b></span><span class="stat">夜 <b id="wave">0</b></span>
  </div></div>
  <div id="sub">幽暗基地｜單人守夜 · 地形限制建造 · 昼夜皆可建設</div>
@@ -207,8 +207,9 @@ function resetGame(){
  $('overlay').style.display='none';$('overlay').querySelector('h2').textContent='晦界：夜守';
  $('start').textContent='進入基地';$('modeInfo').textContent='單人正式玩法：收集資源、清理障礙、規劃防線，盡可能守住核心。';
  updateUI();say('新的守夜開始！完整 10 × 10 地圖已開放。森林、岩石與廢墟會阻擋建造；道路可通行也可建造，資源地上的礦場產出更高。');
+ saveGame();
 }
-$('start').onclick=()=>resetGame();
+$('start').addEventListener('click',(ev)=>{ev.preventDefault();try{resetGame();}catch(err){console.error('開始遊戲失敗',err);say('啟動失敗：請重新整理頁面；若持續發生，請回報錯誤。');}});
 $('expand').onclick=()=>{say('完整地圖已開放！10 × 10 格都可使用，不需要購買土地。');};
 $('upgrade').onclick=()=>{
  if(!selectedBuilding){say('請先點選一座建築。');return}
@@ -289,10 +290,8 @@ function tick(dt){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGame();});
 window.addEventListener('pagehide',saveGame);
 window.addEventListener('pageshow',()=>{last=performance.now();});
-const originalResetGame=resetGame;
-resetGame=function(){originalResetGame();saveGame();};
 let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;tick(dt);draw();saveClock+=dt;if(saveClock>=2){saveClock=0;saveGame()}requestAnimationFrame(loop)}
-loadGame();
+try{loadGame();}catch(err){console.error('讀取存檔失敗',err);}
 requestAnimationFrame(loop);
 })();
 </script>
