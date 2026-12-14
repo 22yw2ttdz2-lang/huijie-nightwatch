@@ -285,7 +285,6 @@ function tick(dt){
  if(hp<=0){hp=0;ended=true;say(`核心陷落｜守住第 ${wave} 夜`);$('overlay').style.display='flex';$('overlay').querySelector('h2').textContent='核心陷落';$('modeInfo').textContent=`本次守住第 ${wave} 夜。重新開始會重置基地與資源。`;$('start').textContent='重新開始';}
  updateUI();
 }
-let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;tick(dt);draw();requestAnimationFrame(loop)}
 // 自動存檔：切換 App、Safari 分頁或短暫離開後，回來可接續同一場守夜。
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGame();});
 window.addEventListener('pagehide',saveGame);
