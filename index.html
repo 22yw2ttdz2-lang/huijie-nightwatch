@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#100b12">
-<title>晦界：夜守｜單人測試版 1.2</title>
+<title>晦界：夜守｜單人測試版 1.3</title>
 <style>
 :root{--bg:#100b12;--panel:#211720;--line:#62414a;--gold:#f4c66e;--red:#b8434d;--muted:#bba9a5}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:#f6e9dd;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -31,26 +31,26 @@ footer{background:#1b111a;border-top:1px solid #55343e;padding:7px 8px calc(7px 
 <body>
 <div id="app">
 <header>
- <div class="headrow"><div class="brand">晦界：夜守 <span style="font:10px system-ui;color:#d7ad79;letter-spacing:1px">V1.2</span></div><div class="stats">
+ <div class="headrow"><div class="brand">晦界：夜守 <span style="font:10px system-ui;color:#d7ad79;letter-spacing:1px">V1.3</span></div><div class="stats">
   <span class="stat">金 <b id="gold">180</b></span><span class="stat">能 <b id="energy">100</b></span><span class="stat">核心 <b id="hp">100</b></span><span class="stat">夜 <b id="wave">0</b></span>
  </div></div>
  <div id="sub">幽暗基地｜單人守夜 · 地形限制建造 · 昼夜皆可建設</div>
 </header>
 <main>
  <canvas id="game" width="720" height="900"></canvas>
- <div id="toast">選擇建築，再點擊已解鎖的空格建造。點擊建築可選取。</div>
+ <div id="toast">選擇建築，再點擊空格建造。道路可通行且可建造；森林、岩石與廢墟需先清除。</div>
  <div id="overlay"><div class="panel">
   <h2>晦界：夜守</h2>
-  <p>守住核心，擴張基地，在每個夜晚抵擋逐漸增強的異界侵襲。</p>
+  <p>守住核心，善用完整地圖與地形，在每個夜晚抵擋逐漸增強的異界侵襲。</p>
   <div class="mode"><button id="solo" class="active">單人守夜</button><button id="coop" disabled>雙人協力（後續）</button></div>
-  <p id="modeInfo">單人正式玩法：收集資源、擴張土地、升級防線，盡可能守住核心。</p>
+  <p id="modeInfo">單人正式玩法：收集資源、清理障礙、規劃防線，盡可能守住核心。</p>
   <button class="primary" id="start">進入基地</button>
   <p class="note">第一版以完整單人守夜為主。線上雙人協力將在單人玩法穩定後開發。</p>
  </div></div>
 </main>
 <footer>
  <div class="tabs">
-  <button id="buildTab" class="active">建造</button><button id="expand">擴張土地</button><button id="upgrade">升級</button><button id="tech">科技</button>
+  <button id="buildTab" class="active">建造</button><button id="expand">完整地圖</button><button id="upgrade">升級</button><button id="tech">科技</button>
  </div>
  <div class="builds">
   <button data-type="mine" class="active">礦場<small>金 50</small></button>
@@ -67,7 +67,7 @@ const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');
 const W=720,H=900,N=10,CELL=66,OX=30,OY=145;
 const $=id=>document.getElementById(id);
 let gold=180,energy=100,hp=100,wave=0,phase='day',phaseT=0,spawnT=0,started=false,ended=false;
-let mode='solo',selected='mine',action='build',buildings=[],enemies=[],shots=[],selectedBuilding=null,unlocked=6,toastTimer=0,terrain=[];
+let mode='solo',selected='mine',action='build',buildings=[],enemies=[],shots=[],selectedBuilding=null,unlocked=10,toastTimer=0,terrain=[];
 let tech={economy:0,attack:0,core:0};
 const costs={mine:50,gen:65,arrow:75,arc:110},names={mine:'礦場',gen:'發電機',arrow:'箭塔',arc:'秘晶塔'};
 const core={x:4,y:4};
@@ -85,7 +85,7 @@ function generateTerrain(){
  terrain[core.y][core.x]=null;
 }
 function say(s){$('toast').textContent=s;toastTimer=2.5}
-function inUnlocked(x,y){const min=Math.floor((N-unlocked)/2);return x>=min&&x<min+unlocked&&y>=min&&y<min+unlocked}
+function inUnlocked(x,y){return x>=0&&x<N&&y>=0&&y<N}
 function at(x,y){return [OX+x*CELL+CELL/2, OY+y*CELL+CELL/2]}
 function occupied(x,y){return (x===core.x&&y===core.y)||buildings.some(b=>b.x===x&&b.y===y)}
 function terrainAt(x,y){return terrain[y]?.[x]||null}
@@ -102,7 +102,7 @@ function drawBackdrop(){
  pixelText('幽 暗 基 地  /  NIGHT WATCH',W/2,45,17,'#e8c7ae');
 }
 function drawGrid(){
- const start=Math.floor((N-unlocked)/2);
+ const start=0;
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
   const px=OX+x*CELL,py=OY+y*CELL,open=inUnlocked(x,y);
   rect(px,py,CELL-2,CELL-2,open?((x+y)%2?'#39323a':'#302b34'):'#17141b');
@@ -122,7 +122,7 @@ function drawGrid(){
   if(x===core.x&&y===core.y)drawCore(px,py);
  }
  // border
- ctx.strokeStyle='#94706a';ctx.lineWidth=4;ctx.strokeRect(OX+start*CELL-3,OY+start*CELL-3,unlocked*CELL-2,unlocked*CELL-2);
+ ctx.strokeStyle='#94706a';ctx.lineWidth=4;ctx.strokeRect(OX-3,OY-3,N*CELL-2,N*CELL-2);
 }
 function drawCore(px,py){
  rect(px+8,py+8,48,48,'#33202a');rect(px+14,py+13,36,40,'#6b3445');rect(px+20,py+20,24,28,'#b45b59');
@@ -163,30 +163,25 @@ function draw(){
 }
 function updateUI(){
  $('gold').textContent=Math.floor(gold);$('energy').textContent=Math.floor(energy);$('hp').textContent=Math.max(0,Math.ceil(hp));$('wave').textContent=wave;
- $('sub').textContent=`幽暗基地｜${mode==='solo'?'單人守夜':'雙人協力（尚未開放）'} · ${phase==='day'?'白晝':'黑夜入侵'} · 地形限制建造 · 昼夜皆可建設`;
+ $('sub').textContent=`幽暗基地｜${mode==='solo'?'單人守夜':'雙人協力（尚未開放）'} · ${phase==='day'?'白晝':'黑夜入侵'} · 全地圖開放 · 昼夜皆可建設`;
 }
 function choose(t){selected=t;action='build';document.querySelectorAll('[data-type]').forEach(b=>b.classList.toggle('active',b.dataset.type===t));$('clearTerrain').classList.remove('active');say(`已選擇${names[t]}，消耗 ${costs[t]} 金幣。`)}
-$('clearTerrain').onclick=()=>{action='clear';document.querySelectorAll('[data-type]').forEach(b=>b.classList.remove('active'));$('clearTerrain').classList.add('active');say('清除模式：點選森林、岩石或廢墟開闢建造空間。道路與資源地不能清除。')};
+$('clearTerrain').onclick=()=>{action='clear';document.querySelectorAll('[data-type]').forEach(b=>b.classList.remove('active'));$('clearTerrain').classList.add('active');say('清除模式：點選森林、岩石或廢墟開闢建造空間。道路是可通行地面，不是障礙物。')};
 document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>choose(b.dataset.type));
-$('solo').onclick=()=>{mode='solo';$('solo').classList.add('active');$('coop').classList.remove('active');$('modeInfo').textContent='單人正式玩法：收集資源、擴張土地、升級防線，盡可能守住核心。'};
+$('solo').onclick=()=>{mode='solo';$('solo').classList.add('active');$('coop').classList.remove('active');$('modeInfo').textContent='單人正式玩法：收集資源、清理障礙、規劃防線，盡可能守住核心。'};
 $('coop').onclick=()=>say('雙人協力將在單人版本完成後推出。');
 function resetGame(){
  mode='solo';$('solo').classList.add('active');$('coop').classList.remove('active');
  gold=180;energy=100;hp=100;wave=0;phase='day';phaseT=0;spawnT=0;generateTerrain();
- started=true;ended=false;buildings=[];enemies=[];shots=[];selectedBuilding=null;unlocked=6;
+ started=true;ended=false;buildings=[];enemies=[];shots=[];selectedBuilding=null;unlocked=10;
  tech={economy:0,attack:0,core:0};selected='mine';action='build';$('clearTerrain').classList.remove('active');
  document.querySelectorAll('[data-type]').forEach(b=>b.classList.toggle('active',b.dataset.type==='mine'));
  $('overlay').style.display='none';$('overlay').querySelector('h2').textContent='晦界：夜守';
- $('start').textContent='進入基地';$('modeInfo').textContent='單人正式玩法：收集資源、擴張土地、升級防線，盡可能守住核心。';
- updateUI();say('新的守夜開始！森林、岩石與廢墟會阻擋建造；清除後可開闢空間。資源地上的礦場產出更高。');
+ $('start').textContent='進入基地';$('modeInfo').textContent='單人正式玩法：收集資源、清理障礙、規劃防線，盡可能守住核心。';
+ updateUI();say('新的守夜開始！完整 10 × 10 地圖已開放。森林、岩石與廢墟會阻擋建造；道路可通行也可建造，資源地上的礦場產出更高。');
 }
 $('start').onclick=()=>resetGame();
-$('expand').onclick=()=>{
- if(unlocked>=10){say('基地已達最大規模。');return}
- const cost=unlocked===6?100:unlocked===8?220:999;
- if(gold<cost){say(`擴張需要 ${cost} 金幣。`);return}
- gold-=cost;unlocked+=2;updateUI();say(`基地擴張完成！現在可建造區域為 ${unlocked} × ${unlocked}。`);
-};
+$('expand').onclick=()=>{say('完整地圖已開放！10 × 10 格都可使用，不需要購買土地。');};
 $('upgrade').onclick=()=>{
  if(!selectedBuilding){say('請先點選一座建築。');return}
  const cost=selectedBuilding.level*65;if(gold<cost){say(`升級需要 ${cost} 金幣。`);return}
@@ -224,7 +219,7 @@ function pointer(ev){
   const c=terrainInfo[t].cost;if(gold<c){say(`清除${terrainInfo[t].name}需要 ${c} 金幣。`);return}
   gold-=c;terrain[gy][gx]=null;updateUI();say(`${terrainInfo[t].name}已清除，現在可以建造。`);return;
  }
- if(t){if(t==='resource'){if(selected!=='mine'&&selected!=='gen'){say('資源地只允許建造礦場或發電機。');return}}else if(t==='road'){say('道路是怪物快速通道，不能建造。');return}else{say(`${terrainInfo[t].name}阻擋建造，請切換「清除地形」。`);return}}
+ if(t){if(t==='resource'){if(selected!=='mine'&&selected!=='gen'){say('資源地只允許建造礦場或發電機。');return}}else if(t==='road'){/* 道路是可通行地面，不阻擋建造 */}else{say(`${terrainInfo[t].name}阻擋建造，請切換「清除地形」。`);return}}
  if(occupied(gx,gy)){say('核心位置不可建造。');return}
  if(gold<costs[selected]){say('金幣不足，先等待礦場產出。');return}
  gold-=costs[selected];
